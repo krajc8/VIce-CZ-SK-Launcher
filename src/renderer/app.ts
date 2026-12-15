@@ -278,22 +278,7 @@ const PLANS: readonly { icon: IconName; text: string }[] = [
   { icon: 'archive', text: 'Automatická záloha uložení pred každou aktualizáciou buildu.' },
 ];
 
-const NEWS: readonly { version: string; date: string; items: readonly string[] }[] = [
-  {
-    version: 'v1.0.0',
-    date: '16. 12. 2026',
-    items: [
-      'Prvé verejné vydanie launchera na GitHube – odteraz sa nové verzie (1.0.1, 1.0.2, …) ponúknu v spodnej lište a nainštalujú sa jedným klikom.',
-      'Porty VODKA, vodka-rdna, VIctory a LarpCity na jednom mieste: inštalácia, aktualizácie s overením SHA-256, spustenie hry a nastavenia portu.',
-      'Čeština jedným kliknutím do všetkých buildov naraz.',
-      'Príprava shaderov priamo z launchera: pri VODKA buildoch s výberom kvality Plná, Vyvážená alebo Rýchla; priebeh vidno v konzole aj v spodnej lište (aj pri VIctory PREPARAR.cmd).',
-      'Konzola sa drží na najnovšom riadku a ukazuje aj priebeh prepisovaný na jednom riadku (percentá, počty shaderov).',
-      'Uloženia a zálohy: Hotové uloženia v rôznych fázach príbehu (zoznam z Americas Launcher) jedným klikom, prehľad priečinkov uložení každého buildu a automatická záloha pred výmenou.',
-      'Stav portov a novinky z PortWatch, Kontrola PC.',
-      'Príprava shaderov sa už nepovažuje za spustenú hru – češtinu a uloženia môžeš inštalovať aj počas nej.',
-    ],
-  },
-];
+const NEWS: readonly { version: string; date: string; items: readonly string[] }[] = [];
 
 // ---------- pomocníci ----------
 
@@ -2704,6 +2689,10 @@ function renderPortWatch(): void {
 // ---------- novinky ----------
 
 function renderNews(): void {
+  if (NEWS.length === 0) {
+    $('news-list').replaceChildren(h('div', { class: 'panel news' }, h('p', { class: 'item-sub' }, 'Zatiaľ tu nič nie je.')));
+    return;
+  }
   $('news-list').replaceChildren(
     ...NEWS.map((n) =>
       h('div', { class: 'panel news' }, h('h3', {}, n.version, h('small', {}, n.date)), h('ul', {}, ...n.items.map((i) => h('li', {}, i)))),
