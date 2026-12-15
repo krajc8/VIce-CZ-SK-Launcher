@@ -284,6 +284,7 @@ const NEWS: readonly { version: string; date: string; items: readonly string[] }
     version: 'v1.15.0',
     date: '15. 12. 2026',
     items: [
+      'Horný pás okna: tlačidlo ☕ Kúp mi kávu skopíruje Solana adresu na podporu projektu a tlačidlo GitHub otvorí stránku launchera.',
       'Uloženia a zálohy: nový panel Hotové uloženia – uloženia v rôznych fázach príbehu (zoznam z Americas Launcher na GitHube) sa nainštalujú jedným klikom do vybraných buildov. Súčasné uloženia sa predtým automaticky zálohujú.',
       'Uloženia a zálohy: panel Priečinky uložení ukazuje, kam ukladá každý build, či priečinok už existuje a kedy hra naposledy uložila.',
       'Príprava shaderov VIctory (PREPARAR.cmd) ukazuje priebeh vo Výstupe hry aj v spodnej lište – launcher číta log, do ktorého skript presmeruje výstup.',
@@ -596,6 +597,10 @@ function fmtDuration(sec: number): string {
   const min = Math.floor((sec % 3600) / 60);
   return hrs > 0 ? `${hrs} h ${min} min` : `${min} min`;
 }
+
+/** podpora projektu – Solana peňaženka autora a repozitár launchera */
+const SOLANA_WALLET = 'GEjLNPtfMZmH9NPcKMcRESFksKtEKmqAa7mL3rNG1asU';
+const LAUNCHER_REPO_URL = 'https://github.com/krajc8/VIce-CZ-SK-Launcher';
 
 let toastTimer = 0;
 function toast(r: ActionResult | string, error = false): void {
@@ -3737,6 +3742,13 @@ function wire(): void {
     if (b) launch(b);
   });
   $('quick-check').addEventListener('click', () => void checkAll());
+  $('nav-coffee').addEventListener('click', () => {
+    void api.copyText(SOLANA_WALLET).then(
+      () => toast(`☕ Ďakujem! Solana adresa je skopírovaná: ${SOLANA_WALLET}`),
+      () => toast(`Solana adresa: ${SOLANA_WALLET}`),
+    );
+  });
+  $('nav-github').addEventListener('click', () => void api.openUrl(LAUNCHER_REPO_URL));
   $('nav-check').addEventListener('click', () => {
     void checkLauncher();
     void checkAll();

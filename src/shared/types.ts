@@ -417,6 +417,8 @@ export interface LauncherApi {
   onRun(cb: (e: RunEvent) => void): () => void;
   openFolder(dir: string): Promise<void>;
   openUrl(url: string): Promise<void>;
+  /** skopíruje text do schránky */
+  copyText(text: string): Promise<void>;
   systemInfo(): Promise<SystemInfo>;
   playtime(): Promise<PlaytimeEntry[]>;
   saveInfo(buildId: string): Promise<SaveInfo | null>;

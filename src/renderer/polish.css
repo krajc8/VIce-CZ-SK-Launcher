@@ -357,3 +357,14 @@ body { grid-template-rows: 34px 1fr 66px; grid-template-areas: 'title title' 'na
 .sf-note.warn { color: var(--warn); }
 @media (max-width: 1100px) { .saves-layout { grid-template-columns: 1fr; } .saves-folders { position: static; } }
 .packs-error:empty { display: none; }
+
+/* podpora projektu v hornom páse okna (vľavo; vpravo sú ovládacie tlačidlá okna) */
+.titlebar { position: relative; }
+.titlebar-support { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: flex; gap: 6px; -webkit-app-region: no-drag; }
+.tb-btn {
+  -webkit-app-region: no-drag; cursor: pointer; font: inherit; font-size: 12px; line-height: 1; padding: 5px 10px; border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); color: var(--text, #e6dbee);
+}
+.tb-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.tb-coffee { background: linear-gradient(135deg, #ffb74d, #ff8a3d); color: #2a1300; font-weight: 700; border-color: transparent; }
+.tb-coffee:hover { background: linear-gradient(135deg, #ffc46b, #ff9a55); }

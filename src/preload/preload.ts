@@ -36,6 +36,7 @@ const api: LauncherApi = {
   },
   openFolder: (dir) => ipcRenderer.invoke('shell:folder', dir),
   openUrl: (url) => ipcRenderer.invoke('shell:url', url),
+  copyText: (text) => ipcRenderer.invoke('clipboard:write', text),
   systemInfo: () => ipcRenderer.invoke('system:info'),
   playtime: () => ipcRenderer.invoke('playtime:list'),
   saveInfo: (id) => ipcRenderer.invoke('saves:info', id),

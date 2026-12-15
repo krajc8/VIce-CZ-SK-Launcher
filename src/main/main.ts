@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron';
 import path from 'node:path';
 import type { ActionResult, AutoChannel, ChannelId, InstalledBuild, LaunchMode, Progress, ReleaseList, Settings } from '../shared/types';
 import { iniSave, iniSetup } from './ini';
@@ -447,6 +447,9 @@ Do: ${plan.to}
   });
   ipcMain.handle('shell:url', async (_e, url: string) => {
     if (/^https:\/\//.test(url)) await shell.openExternal(url);
+  });
+  ipcMain.handle('clipboard:write', (_e, text: unknown) => {
+    if (typeof text === 'string' && text.length <= 4096) clipboard.writeText(text);
   });
 }
 

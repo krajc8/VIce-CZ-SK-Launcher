@@ -12,7 +12,7 @@
 ![Electron + TypeScript](https://img.shields.io/badge/Electron-TypeScript-3178c6?logo=typescript&logoColor=white)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 
-[**⬇ Stiahnuť launcher**](https://github.com/krajc8/VIce-CZ-SK-Launcher/releases/latest) · [Novinky](#novinky-a-aktualizácie) · [Podporované porty](#podporované-porty) · [Vývoj](docs/DEVELOPMENT.md)
+[**⬇ Stiahnuť launcher**](https://github.com/krajc8/VIce-CZ-SK-Launcher/releases/latest) · [Novinky](#novinky-a-aktualizácie) · [Podporované porty](#podporované-porty) · [Vývoj](docs/DEVELOPMENT.md) · [☕ Podpor projekt](#-podpor-projekt)
 
 <img src="docs/screenshots/home.png" alt="Domovská obrazovka launchera" width="860">
 
@@ -77,6 +77,18 @@ Keď vyjde nová verzia, v spodnej lište launchera sa ukáže **Dostupná aktua
 - **[Adriandix](https://github.com/Adriandix)**: od neho pochádza základný súbor prekladu. Česká lokalizácia v launcheri na jeho práci stavia a ďalej ju opravujeme a dopĺňame.
 - Autorom portov **VODKA**, **vodka-rdna**, **VIctory**, **larp-amd** a **LarpCity** za ich prácu.
 - Komunite **[PortWatch](https://portwatch-vi.xyz)** za hodnotenia portov a projektu **[Americas Launcher](https://github.com/isaac-btw/AmericasLauncher)** za hotové uloženia a inšpiráciu.
+
+## ☕ Podpor projekt
+
+Ak ti launcher alebo čeština ušetrili čas, môžeš mi kúpiť kávu v kryptomene **Solana (SOL)**:
+
+[![Kúp mi kávu – Solana](https://img.shields.io/badge/%E2%98%95%20K%C3%BAp%20mi%20k%C3%A1vu-Solana-9945FF?style=for-the-badge&logo=solana&logoColor=white)](https://solscan.io/account/GEjLNPtfMZmH9NPcKMcRESFksKtEKmqAa7mL3rNG1asU)
+
+```text
+GEjLNPtfMZmH9NPcKMcRESFksKtEKmqAa7mL3rNG1asU
+```
+
+Adresu skopíruješ aj priamo v launcheri tlačidlom **☕ Kúp mi kávu** vľavo hore. Pomôže aj ⭐ hviezdička na GitHube.
 
 ## Vývoj
 
