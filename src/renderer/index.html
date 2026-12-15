@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'" />
+  <title>VIce-CZ/SK Launcher</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="polish.css" />
+</head>
+<body>
+  <header class="titlebar">
+    <span class="titlebar-name">VIce-<b>CZ/SK</b> Launcher</span>
+    <span class="titlebar-page" id="title-page">Domov</span>
+  </header>
+
+  <nav class="nav" id="nav">
+    <div class="brand brand-stack">
+      <img class="brand-logo" src="assets/logo.png" alt="VIce-CZ/SK Launcher" />
+      <div class="brand-ver" id="app-version"></div>
+    </div>
+
+    <button class="nav-btn active" data-page="home"><span class="ico">⌂</span>Domov</button>
+
+    <div class="nav-group">Hrať</div>
+    <button class="nav-btn nav-fold open" id="ports-fold"><span class="ico">▷</span>Porty<span class="nav-new">CZ</span><span class="chev">⌃</span></button>
+    <div class="nav-sub" id="nav-ports"></div>
+
+    <div class="nav-group">PC a hra</div>
+    <button class="nav-btn" data-page="pcsetup"><span class="ico">✓</span>Kontrola PC<span class="nav-count warn" id="nav-pc-count"></span></button>
+    <button class="nav-btn" data-page="common"><span class="ico">≡</span>Nastavenia hry<span class="nav-new" id="nav-common-tag"></span></button>
+
+    <div class="nav-group">Knižnica</div>
+    <button class="nav-btn" data-page="installed"><span class="ico">▤</span>Moje buildy<span class="nav-count" id="nav-installed-count"></span></button>
+    <button class="nav-btn" data-page="saves"><span class="ico">⟲</span>Uloženia a zálohy</button>
+    <button class="nav-btn" data-page="czech"><span class="ico">Č</span>Čeština</button>
+
+    <div class="nav-spacer"></div>
+
+    <div class="nav-group">Viac</div>
+    <button class="nav-btn" data-page="portwatch"><span class="ico">★</span>Stav portov</button>
+    <button class="nav-btn" data-page="news"><span class="ico">✎</span>Novinky</button>
+    <button class="nav-btn" data-page="settings"><span class="ico">⚙</span>Nastavenia</button>
+
+    <div class="nav-ver">
+      <div><b id="nav-ver"></b><small>CZ/SK</small></div>
+      <button class="btn btn-ghost btn-small" id="nav-check" title="Skontroluje nové verzie všetkých portov a hodnotenie PortWatch">Skontrolovať</button>
+    </div>
+  </nav>
+
+  <main class="content" id="content">
+    <div class="upd-alert-wrap" id="update-alert"></div>
+    <section class="page active" id="page-home">
+      <div class="hero">
+        <div class="hero-art"></div>
+        <div class="hero-shade"></div>
+        <div class="hero-logo">GRAND THEFT AUTO <span>VI</span></div>
+        <div class="hero-foot">
+          <div class="hero-info">
+            <h1>Rýchla hra</h1>
+            <p id="quick-desc"></p>
+            <select id="quick-build" class="select select-glass"></select>
+          </div>
+          <div class="hero-actions">
+            <button class="btn btn-glass" id="quick-check">Skontrolovať aktualizácie</button>
+            <button class="btn btn-play" id="quick-play">▶&nbsp; Hrať</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-grid">
+        <div class="col">
+          <div class="sec-head"><h3>Odporúčané porty</h3><span class="muted small" id="gpu-name"></span></div>
+          <div class="panel rec" id="home-rec"></div>
+          <div class="sec-head"><h3>Čas hrania</h3><span class="muted small" id="play-total"></span></div>
+          <div class="panel" id="home-playtime"></div>
+        </div>
+        <div class="col">
+          <div class="sec-head"><h3>Čeština</h3></div>
+          <div class="panel" id="home-czech"></div>
+          <div class="sec-head"><h3>Plánované novinky</h3></div>
+          <div class="panel plans" id="home-plans"></div>
+        </div>
+      </div>
+      <p class="foot-note">Nainštaluj port, nastav ho a spusti vlastnú kópiu hry s češtinou. Launcher je zadarmo a vždy zadarmo ostane.</p>
+    </section>
+
+    <section class="page" id="page-port"></section>
+    <section class="page" id="page-pcsetup"></section>
+    <section class="page" id="page-common"></section>
+
+    <section class="page" id="page-installed">
+      <div class="page-head">
+        <h2>Moje buildy</h2>
+        <button class="btn btn-ghost" id="builds-refresh">Skontrolovať aktualizácie</button>
+      </div>
+      <p class="lead">Všetky nainštalované buildy na jednom mieste. Nový port pridáš v sekcii <b>Hrať → Porty</b>.</p>
+      <div class="list" id="builds-list"></div>
+    </section>
+
+    <section class="page" id="page-saves">
+      <div class="page-head"><h2>Uloženia a zálohy</h2></div>
+      <p class="lead">Každý build má vlastné uloženia. Pred aktualizáciou alebo pri skúšaní nového portu si ich zálohuj – obnova vráti stav jedným klikom. Uloženia môžeš aj preniesť do iného buildu – napríklad keď prejdeš z LarpCity na VODKA.</p>
+      <div class="saves-layout">
+        <div class="saves-main">
+          <div class="panel saves-packs" id="saves-packs"></div>
+          <div class="sec-head"><h3>Uloženia buildu</h3></div>
+          <div class="chips" id="saves-builds"></div>
+          <div class="panel" id="saves-info"></div>
+          <div class="sec-head"><h3>Zálohy</h3></div>
+          <div class="list" id="saves-backups"></div>
+        </div>
+        <aside class="panel saves-folders" id="saves-folders"></aside>
+      </div>
+    </section>
+
+    <section class="page" id="page-czech">
+      <div class="page-head">
+        <h2>Čeština</h2>
+        <button class="btn btn-accent" id="czech-all">Nainštalovať do všetkých buildov</button>
+      </div>
+      <div class="panel" id="czech-info"></div>
+      <div class="list" id="czech-list"></div>
+      <div class="panel czech-credits" id="czech-credits"></div>
+    </section>
+
+    <section class="page" id="page-portwatch">
+      <div class="page-head">
+        <h2>Stav portov</h2>
+        <div class="head-actions">
+          <button class="btn btn-ghost" id="pw-open">Otvoriť PortWatch</button>
+          <button class="btn btn-ghost" id="pw-refresh">Obnoviť</button>
+        </div>
+      </div>
+      <div class="chips" id="pw-filter"></div>
+      <p class="pw-note" id="pw-note"></p>
+      <div class="list" id="pw-list"></div>
+    </section>
+
+    <section class="page" id="page-news">
+      <div class="page-head"><h2>Novinky</h2></div>
+      <div class="list" id="news-list"></div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="page-head"><h2>Nastavenia</h2></div>
+      <div class="panel settings">
+        <label>Priečinok hry (s game_scarlett_master.exe)
+          <div class="path-row"><input id="set-game" class="input" /><button class="btn btn-ghost" data-pick="set-game">Vybrať</button></div>
+        </label>
+        <label>Priečinok pre nové buildy (mimo priečinka hry)
+          <div class="path-row"><input id="set-builds" class="input" /><button class="btn btn-ghost" data-pick="set-builds">Vybrať</button></div>
+        </label>
+        <label>Ďalšie priečinky s buildmi (jeden na riadok)
+          <textarea id="set-extra" class="input" rows="3"></textarea>
+        </label>
+        <label>Vlastný zdroj češtiny (priečinok s lt_ui.bin; prázdne = čeština v launcheri)
+          <div class="path-row"><input id="set-czsrc" class="input" /><button class="btn btn-ghost" data-pick="set-czsrc">Vybrať</button></div>
+        </label>
+        <label class="check"><input type="checkbox" id="set-test" /> Ponúkať aj testovacie verzie (RC)</label>
+        <label class="check"><input type="checkbox" id="set-autocz" /> Do nového buildu hneď nainštalovať češtinu</label>
+        <label class="check"><input type="checkbox" id="set-prelaunch" /> Pred každým spustením hry skontrolovať aktualizáciu buildu</label>
+        <div><button class="btn btn-accent" id="set-save">Uložiť</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bottombar" id="bottombar"></footer>
+
+  <div class="progress" id="progress" hidden>
+    <div class="progress-text" id="progress-text"></div>
+    <div class="bar"><div class="bar-fill" id="progress-fill"></div></div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

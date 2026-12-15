@@ -1,0 +1,359 @@
+/* =====================================================================
+   v1.10 – uhladený vzhľad: jednotné ikony, hierarchia tlačidiel, dialógy
+   (načítava sa po styles.css a prepisuje ho)
+   ===================================================================== */
+.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ic-play { fill: currentColor; stroke-width: 1.5; }
+.ic-more path { stroke-width: 3.2; }
+.ic-chev { width: 13px; height: 13px; opacity: 0.6; margin-left: -2px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; letter-spacing: 0.1px; }
+.btn-small { gap: 6px; border-radius: 8px; }
+.btn-small .ic { width: 14px; height: 14px; }
+.btn:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+.btn-play { box-shadow: 0 6px 22px rgba(255, 62, 154, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.btn-play .ic { width: 15px; height: 15px; }
+.btn-update { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+
+/* nástrojová lišta na karte portu – rovnaká výška a štýl všetkých tlačidiel */
+.pd-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.btn-tool {
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e9e1f1;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  gap: 7px;
+}
+.btn-tool .ic { width: 15px; height: 15px; color: var(--muted); }
+.btn-tool:hover { background: rgba(255, 255, 255, 0.085); filter: none; }
+.btn-tool:hover .ic { color: #fff; }
+.btn-tool.on { background: rgba(255, 62, 154, 0.12); border-color: rgba(255, 62, 154, 0.45); }
+.btn-tool.on .ic { color: var(--pink); }
+.pd-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600; }
+.pd-chip .ic { width: 14px; height: 14px; }
+.pd-chip.ok { color: var(--ok); background: rgba(62, 232, 161, 0.08); border: 1px solid rgba(62, 232, 161, 0.22); }
+
+/* karta portu */
+.pd-card { border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35); }
+.pd-main { padding: 22px 26px; gap: 12px; }
+.pd-title { font-size: 48px; margin-top: 2px; }
+.pd-by { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; margin-top: -6px; }
+.dotsep { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+.pd-about { line-height: 1.55; color: #cfc4da; }
+.pd-row { margin-top: 2px; }
+.pd-row .btn-play { min-width: 168px; padding: 12px 26px; }
+.btn-stop { gap: 8px; }
+.pd-status.s-chk { color: var(--teal); background: rgba(45, 226, 230, 0.1); }
+.pd-status.s-chk::before { animation: pulse 1s infinite; }
+.pd-meta { gap: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.pd-link { display: inline-flex; align-items: center; gap: 5px; }
+.pd-link .ic { width: 12px; height: 12px; }
+.pd-pw { display: inline-flex; align-items: center; gap: 6px; }
+.pd-pw .ic { width: 13px; height: 13px; }
+
+/* pruh s aktualizáciou */
+.pd-update {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(45, 226, 230, 0.12), rgba(45, 226, 230, 0.03));
+  border: 1px solid rgba(45, 226, 230, 0.28);
+  max-width: 640px;
+}
+.pd-update-ico { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: rgba(45, 226, 230, 0.16); color: var(--teal); }
+.pd-update-text { flex: 1; min-width: 0; }
+.pd-update-text b { display: block; font-size: 13.5px; }
+.pd-update-text small { display: block; color: #9fd9de; font-size: 12px; }
+.pd-update .btn-update { padding: 8px 16px; }
+
+/* zoznam portov */
+.pl-mark { display: grid; place-items: center; }
+.pl-mark .ic { width: 10px; height: 10px; stroke-width: 3.2; }
+.pl-mark.run { width: 11px; height: 11px; }
+.pl-item { transition: background 0.12s; }
+
+/* „Nainštalované v“ */
+.pd-folder .ic { width: 16px; height: 16px; }
+.pd-where { padding: 12px 14px; }
+
+/* upozornenia */
+.notes { gap: 8px; padding: 12px 16px; }
+.note { line-height: 1.5; }
+.note-ico { width: 20px; height: 20px; background: transparent !important; }
+.note-ico .ic { width: 16px; height: 16px; }
+.n-warn .note-ico { color: var(--warn); }
+.n-info .note-ico { color: var(--muted); }
+
+/* štatistiky PortWatch */
+.port-stats { margin-top: 0; }
+.stat { padding: 12px 16px; }
+.stat b { font-size: 21px; }
+
+/* výstup hry – zbalený, kým hra nebeží */
+.con-wrap { border-radius: 12px; border: 1px solid var(--line); background: #07050b; overflow: hidden; }
+.con-wrap .console { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+.con-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  font: 12.5px var(--body);
+  cursor: pointer;
+  text-align: left;
+}
+.con-head:hover:not(:disabled) { background: rgba(255, 255, 255, 0.05); }
+.con-head:disabled { cursor: default; }
+.con-head .ic { color: var(--muted); }
+.con-head .muted { flex: 1; font-size: 12px; }
+
+/* moje buildy */
+.item-since { display: flex; align-items: center; gap: 6px; color: var(--teal); font-size: 12px; margin-top: 3px; }
+.item-since .ic { width: 13px; height: 13px; }
+
+/* dialóg */
+.dlg-back {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 3, 9, 0.62);
+  backdrop-filter: blur(4px);
+  animation: dlg-fade 0.14s ease-out;
+}
+.dlg {
+  width: min(460px, calc(100vw - 40px));
+  padding: 24px 26px 22px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1a1126, #120b1c);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  animation: dlg-pop 0.16s ease-out;
+}
+.dlg-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; margin-bottom: 14px; }
+.dlg-ico .ic { width: 22px; height: 22px; }
+.dlg-upd .dlg-ico { background: rgba(45, 226, 230, 0.14); color: var(--teal); }
+.dlg-info .dlg-ico { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+.dlg-warn .dlg-ico { background: rgba(255, 181, 71, 0.14); color: var(--warn); }
+.dlg-title { margin: 0 0 10px; font: 24px var(--display); letter-spacing: 0.5px; }
+.dlg-body p { margin: 8px 0 0; font-size: 13px; }
+.dlg-ver { display: flex; align-items: center; gap: 10px; font: 600 14px Consolas, 'Segoe UI', monospace; }
+.dlg-ver .badge { margin-left: 0; font-family: var(--body); }
+.dlg-old { color: var(--muted); text-decoration: line-through; }
+.dlg-arrow { color: var(--muted); }
+.dlg-new { color: var(--teal); }
+.dlg-since { display: inline-flex; align-items: center; gap: 7px; color: #d7cfe0; }
+.dlg-since .ic { width: 14px; height: 14px; color: var(--teal); }
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; }
+.dlg-actions .btn-play { min-width: 0; padding: 10px 20px; font-size: 14px; }
+@keyframes dlg-fade { from { opacity: 0; } }
+@keyframes dlg-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+
+
+/* bočné menu – ikony */
+.nav-btn .ico { display: grid; place-items: center; }
+.nav-btn .ico .ic { width: 17px; height: 17px; }
+.nav-btn .chev .ic { width: 13px; height: 13px; }
+
+/* veľké upozornenie na aktualizáciu nainštalovaného buildu (navrchu každej stránky) */
+.upd-alert-wrap { display: flex; flex-direction: column; gap: 10px; }
+.upd-alert-wrap:not(:empty) { margin-bottom: 18px; }
+.upd-alert {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(255, 138, 61, 0.22), rgba(255, 79, 154, 0.10));
+  border: 1px solid rgba(255, 138, 61, 0.55);
+  box-shadow: 0 6px 24px rgba(255, 110, 60, 0.15);
+}
+.upd-alert-ico { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 11px; background: rgba(255, 138, 61, 0.25); color: #ffb37a; }
+.upd-alert-ico .ic { width: 22px; height: 22px; }
+.upd-alert-text { flex: 1; min-width: 0; }
+.upd-alert-text b { display: block; font-size: 15.5px; }
+.upd-alert-text small { display: block; color: #f3c9a8; font-size: 12.5px; margin-top: 2px; }
+.upd-alert .btn-update { padding: 10px 20px; font-size: 14px; }
+
+/* pruh s aktualizáciou na stránke portu – výraznejší */
+.pd-update {
+  padding: 14px 16px;
+  max-width: 760px;
+  background: linear-gradient(90deg, rgba(255, 138, 61, 0.22), rgba(255, 79, 154, 0.10));
+  border: 1px solid rgba(255, 138, 61, 0.55);
+}
+.pd-update-ico { width: 42px; height: 42px; background: rgba(255, 138, 61, 0.25); color: #ffb37a; }
+.pd-update-text b { font-size: 15.5px; }
+.pd-update-text small { color: #f3c9a8; font-size: 12.5px; }
+.pd-update .btn-update { padding: 10px 20px; font-size: 14px; }
+
+/* ---------- spodná lišta (ako vo VODKA): stav · build · Pripraviť shadery · Hrať ---------- */
+body { grid-template-rows: 34px 1fr 66px; grid-template-areas: 'title title' 'nav main' 'foot foot'; }
+.bottombar {
+  grid-area: foot; display: flex; align-items: center; gap: 14px; padding: 0 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07); background: rgba(10, 6, 16, 0.92);
+}
+.bb-status { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.bb-text { display: flex; flex-direction: column; min-width: 0; }
+.bb-text b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-text small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-text small a { color: var(--orange); cursor: pointer; }
+.bb-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.bb-actions .select { max-width: 220px; }
+.bb-play { min-width: 150px; justify-content: center; }
+.progress { bottom: 82px; }
+.sdot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); flex: none; display: inline-block; }
+.sdot.ok { background: var(--ok); box-shadow: 0 0 7px var(--ok); }
+.sdot.warn { background: var(--orange); box-shadow: 0 0 7px var(--orange); }
+.sdot.bad { background: var(--bad); box-shadow: 0 0 7px var(--bad); }
+.sdot.run { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+.sdot.info { background: #9cc0ff; }
+
+/* verzia launchera v bočnom menu */
+.nav-ver {
+  margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.nav-ver b { display: block; font-size: 13px; }
+.nav-ver small { color: var(--muted); font-size: 11px; }
+.nav-count.warn:not(:empty) { background: var(--orange); color: #1a0d00; font-weight: 700; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; border-radius: 9px; text-align: center; }
+
+/* ---------- Kontrola PC ---------- */
+.pc-head { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+.pc-head .pc-head-text { flex: 1; min-width: 0; }
+.pc-head small { display: block; color: var(--muted); margin-top: 2px; }
+.pc-list { display: flex; flex-direction: column; margin-top: 8px; }
+.pc-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.pc-row:last-child { border-bottom: 0; }
+.pc-row .sdot { margin-top: 6px; }
+.pc-body { flex: 1; min-width: 0; }
+.pc-body b { font-size: 14px; margin-right: 8px; }
+.pc-body p { margin: 4px 0 0; color: var(--muted); line-height: 1.45; word-break: break-word; user-select: text; }
+.pc-fix { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.pc-fix small { color: var(--muted); font-size: 11px; }
+.b-pc-ok { background: rgba(60, 220, 140, 0.15); color: #5be3a0; }
+.b-pc-warn { background: rgba(255, 150, 40, 0.15); color: var(--orange); }
+.b-pc-bad { background: rgba(255, 70, 90, 0.15); color: var(--bad); }
+.b-pc-info { background: rgba(120, 170, 255, 0.15); color: #9cc0ff; }
+.pc-loading { padding: 40px; text-align: center; color: var(--muted); }
+
+/* ---------- spoločné nastavenia ---------- */
+.tier-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.tier {
+  text-align: left; padding: 12px 14px; border-radius: 12px; cursor: pointer; color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); font: inherit;
+}
+.tier:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.25); }
+.tier.on { border-color: var(--orange); background: rgba(255, 140, 40, 0.08); }
+.tier:disabled { opacity: 0.45; cursor: not-allowed; }
+.tier-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.tier-top b { font-size: 14px; }
+.tier small { display: block; margin-top: 6px; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+.tier .req { color: var(--text); opacity: 0.85; }
+.hw-line { font-family: Consolas, monospace; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.cm-head { display: flex; align-items: flex-start; gap: 12px; }
+.cm-head > div { flex: 1; }
+.cm-apply { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.cm-builds { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.cm-builds div { color: var(--muted); font-size: 12.5px; }
+.cm-builds b { color: var(--text); font-weight: 600; }
+.common-note { display: flex; align-items: center; gap: 10px; }
+.common-note span { flex: 1; }
+.cm-block { display: block; margin-top: 2px; }
+
+/* oficiálne logá portov */
+.port-tile.has-art { background: #15101c; padding: 0; overflow: hidden; text-shadow: none; }
+.port-tile.has-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.port-tile.art-avatar img { object-fit: cover; }
+.port-tile.art-logo img { padding: 2px; box-sizing: border-box; }
+.pd-art-port { position: absolute; top: 22px; right: 22px; width: 86px; height: 86px; pointer-events: none; }
+.pd-art-port img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55)); }
+
+/* spodná lišta: aktualizácia launchera */
+.bottombar.lu-avail { box-shadow: inset 0 2px 0 var(--orange); }
+.bb-status .bb-lu { flex: none; margin-left: 6px; }
+.bb-build { color: var(--muted); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-build.run { color: var(--blue); }
+.lu-prog { display: inline-flex; align-items: center; gap: 10px; }
+.lu-bar { display: inline-block; width: 160px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.lu-bar > span { display: block; height: 100%; background: var(--orange); transition: width 0.2s; }
+.lu-notes { max-height: 220px; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 12.5px; background: rgba(255, 255, 255, 0.04); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+#nav-ver.has-upd { color: var(--orange); }
+
+/* poďakovanie autorom prekladu */
+.czech-credits { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; border-left: 3px solid var(--accent, #ff4fa3); }
+.czech-credits .item-actions { justify-content: flex-start; }
+
+/* logo launchera (celý znak s názvom) */
+.brand.brand-stack { flex-direction: column; gap: 2px; padding: 0 4px 12px; }
+.brand-stack .brand-logo { width: 100%; max-width: 196px; height: auto; filter: drop-shadow(0 0 10px rgba(255, 60, 172, .25)); }
+.brand-stack .brand-ver { text-align: center; }
+
+/* hero obrázok (VIce CZ/SK) – má vlastné logo, textové logo nad ním skryť */
+.hero-art.has-img { background-position: center 30%; }
+.hero-art.has-img ~ .hero-logo { display: none; }
+.hero-art.has-img ~ .hero-shade { background: linear-gradient(0deg, rgba(8, 4, 14, 0.9) 0%, rgba(8, 4, 14, 0.3) 32%, transparent 55%); }
+.pd-art .hero-art.has-img { background-position: 80% center; }
+.pd-art .hero-art.has-img ~ .pd-art-logo { display: none; }
+.hero:has(.hero-art.has-img) { height: 440px; }
+.hero-art.has-img { background-position: center 18%; }
+.hero-art.has-img ~ .hero-shade {
+  background:
+    linear-gradient(0deg, rgba(8, 4, 14, 0.95) 0%, rgba(8, 4, 14, 0.6) 22%, transparent 42%),
+    radial-gradient(45% 40% at 0% 100%, rgba(8, 4, 14, 0.7), transparent 100%);
+}
+
+/* ---------- Uloženia: hotové uloženia + priečinky (v1.15.0) ---------- */
+.saves-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+.saves-main { min-width: 0; }
+.saves-packs { padding: 16px 18px 14px; }
+.packs-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.packs-head h3 { margin: 0; font-size: 17px; }
+.saves-layout .grow { flex: 1; }
+.saves-layout .item-sub.wrap { white-space: normal; line-height: 1.45; }
+.saves-layout a.link { color: var(--teal); text-decoration: none; }
+.saves-layout a.link:hover { text-decoration: underline; }
+.packs-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 12px 0 10px; }
+.packs-bar .chip { padding: 4px 10px; font-size: 12px; }
+.saves-layout .btn-icon { padding: 5px 7px; display: inline-flex; align-items: center; gap: 6px; }
+.saves-packs .btn-accent { display: inline-flex; align-items: center; gap: 6px; }
+.packs-error { color: var(--warn); font-size: 12px; margin-bottom: 8px; }
+.packs-list {
+  display: flex; flex-direction: column; gap: 2px;
+  background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); border-radius: 10px; padding: 6px;
+  max-height: 420px; overflow-y: auto;
+}
+.pack-row {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 10px 12px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--text); font: 500 13px var(--body); text-align: left; cursor: pointer;
+}
+.pack-row:hover { background: rgba(255, 255, 255, 0.05); }
+.pack-row.active { background: rgba(255, 62, 154, 0.14); box-shadow: inset 3px 0 0 var(--pink); }
+.pack-row .ic { width: 16px; height: 16px; color: var(--muted); flex: none; }
+.pack-row.active .ic { color: var(--pink); }
+.pack-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pack-size { color: var(--muted); font-size: 11.5px; }
+.saves-folders { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 4px; }
+.sf-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.sf-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.sf-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.sf-dot.warn { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+.sf-path {
+  display: block; margin: 5px 0 4px 15px; font: 11px Consolas, 'Cascadia Mono', monospace;
+  color: #cfc6da; word-break: break-all; line-height: 1.4;
+}
+.sf-note { margin-left: 15px; font-size: 11.5px; color: var(--muted); }
+.sf-note.warn { color: var(--warn); }
+@media (max-width: 1100px) { .saves-layout { grid-template-columns: 1fr; } .saves-folders { position: static; } }
+.packs-error:empty { display: none; }

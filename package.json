@@ -1,0 +1,65 @@
+{
+  "name": "gta6-sk-launcher",
+  "productName": "VIce-CZ-SK Launcher",
+  "version": "1.15.0",
+  "description": "VIce-CZ/SK Launcher pre GTA VI: porty VODKA a LarpCity, čeština jedným kliknutím a automatické aktualizácie.",
+  "author": "krajc8",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/krajc8/VIce-CZ-SK-Launcher"
+  },
+  "main": "dist/main/main.js",
+  "scripts": {
+    "publish": "node scripts/publish.mjs",
+    "build:ts": "tsc -p tsconfig.main.json && tsc -p tsconfig.renderer.json && node scripts/copy-static.mjs",
+    "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
+    "cestina": "node scripts/pack-cestina.mjs",
+    "start": "npm run build:ts && electron .",
+    "dist": "npm run build:ts && npm run cestina && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.2"
+  },
+  "build": {
+    "appId": "sk.krajc8.gta6launcher",
+    "productName": "VIce-CZ-SK Launcher",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/cestina",
+        "to": "cestina"
+      },
+      {
+        "from": "resources/templates",
+        "to": "templates"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "VIce-CZ-SK Launcher",
+      "artifactName": "VIce-CZ-SK-Launcher-Setup-${version}.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    }
+  }
+}
