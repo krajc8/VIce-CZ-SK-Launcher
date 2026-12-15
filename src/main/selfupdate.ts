@@ -10,7 +10,7 @@ import { githubAuthHeaders, githubTokenRejected } from './github';
 /**
  * Aktualizácie samotného launchera z GitHub Releases.
  *
- * Vydanie = GitHub release s tagom `vX.Y.Z` (napr. v1.14.0) a priloženou inštalačkou
+ * Vydanie = GitHub release s tagom `vX.Y.Z` (napr. v1.0.1) a priloženou inštalačkou
  * `VIce-CZ-SK-Launcher-Setup-X.Y.Z.exe` (výstup `npm run dist`). Prerelease a koncepty sa ignorujú.
  * Repozitár sa berie z poľa `repository` v package.json (nastaví ho `npm run publish`).
  */
@@ -92,7 +92,7 @@ export function onLauncherUpdate(cb: (u: LauncherUpdate) => void): void {
   listener = cb;
 }
 
-/** "v1.14.0-beta.2" → [1, 14, 0] + prerelease; null pri neplatnom tagu */
+/** "v1.0.1-beta.2" → [1, 0, 1] + prerelease; null pri neplatnom tagu */
 function parseVersion(v: string): { nums: number[]; pre: string } | null {
   const m = /^v?(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?/.exec(v.trim());
   if (!m) return null;

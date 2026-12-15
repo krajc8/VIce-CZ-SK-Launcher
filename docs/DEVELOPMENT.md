@@ -80,7 +80,17 @@ npm run cestina        # pribalí aktuálny czpack\lt_ui.bin do resources\cestin
 npm run dist           # inštalačka release\VIce-CZ-SK-Launcher-Setup-<verzia>.exe
 ```
 
-Novú verziu vydáš tak, že zvýšiš `version` v `package.json` a spustíš `npm run dist`.
+Novú verziu vydáš tak, že spustíš `npm run bump` (zvýši `version` v `package.json`) a potom `npm run dist`.
+
+### Číslovanie verzií
+
+Prvé verejné vydanie je **1.0.0**. Každé ďalšie zvýši posledné číslo o 1; druhé a tretie číslo idú len 0–9:
+
+```
+1.0.0 → 1.0.1 → … → 1.0.9 → 1.1.0 → … → 1.9.9 → 2.0.0
+```
+
+`npm run bump` to spraví sám (`npm run bump -- --dry-run` len ukáže ďalšiu verziu).
 
 ### Zverejnenie na GitHube (aktualizácie pre hráčov)
 
@@ -89,7 +99,7 @@ Všetko robí jeden príkaz `npm run publish` (`scripts/publish.mjs`):
 1. Raz: GitHub účet + token na vydávanie: GitHub → Settings → Developer settings → Personal access tokens →
    Tokens (classic) → Generate, zaškrtni **public_repo**. Ulož ho do `launcher\.github-token` (je v `.gitignore`)
    alebo do `$env:GH_TOKEN`. Tento token nikdy nedávaj do kódu aplikácie.
-2. Pri každej verzii: zvýš `version` v `package.json`, pridaj Novinky (`NEWS` v `src/renderer/app.ts`) a spusti
+2. Pri každej verzii: `npm run bump`, pridaj Novinky (`NEWS` v `src/renderer/app.ts`) a spusti
    `npm run publish`. Skript:
    - zistí tvoj GitHub účet a zapíše `repository` do `package.json` (odtiaľ launcher berie, kde hľadať aktualizácie),
    - zostaví inštalačku (`npm run dist`; `--skip-build` použije hotovú),

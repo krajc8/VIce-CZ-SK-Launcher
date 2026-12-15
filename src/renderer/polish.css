@@ -312,7 +312,7 @@ body { grid-template-rows: 34px 1fr 66px; grid-template-areas: 'title title' 'na
     radial-gradient(45% 40% at 0% 100%, rgba(8, 4, 14, 0.7), transparent 100%);
 }
 
-/* ---------- Uloženia: hotové uloženia + priečinky (v1.15.0) ---------- */
+/* ---------- Uloženia: hotové uloženia + priečinky (v1.0.0) ---------- */
 .saves-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
 .saves-main { min-width: 0; }
 .saves-packs { padding: 16px 18px 14px; }

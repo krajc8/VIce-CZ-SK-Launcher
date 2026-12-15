@@ -319,6 +319,7 @@ textarea.input { resize: vertical; width: 100%; }
   background: rgba(255, 255, 255, 0.06);
   color: var(--sun);
 }
+.plan .pi .ic { width: 16px; height: 16px; }
 
 .meter { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin: 10px 0 6px; }
 .meter > div { height: 100%; background: linear-gradient(90deg, var(--teal), var(--pink), var(--orange)); }

@@ -1,7 +1,7 @@
 {
   "name": "gta6-sk-launcher",
   "productName": "VIce-CZ-SK Launcher",
-  "version": "1.15.0",
+  "version": "1.0.0",
   "description": "VIce-CZ/SK Launcher pre GTA VI: porty VODKA a LarpCity, čeština jedným kliknutím a automatické aktualizácie.",
   "author": "krajc8",
   "license": "MIT",
@@ -12,6 +12,7 @@
   },
   "main": "dist/main/main.js",
   "scripts": {
+    "bump": "node scripts/bump.mjs",
     "publish": "node scripts/publish.mjs",
     "build:ts": "tsc -p tsconfig.main.json && tsc -p tsconfig.renderer.json && node scripts/copy-static.mjs",
     "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",

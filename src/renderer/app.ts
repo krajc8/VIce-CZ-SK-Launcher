@@ -272,121 +272,26 @@ const CZECH_BADGE: Readonly<Record<CzechState, { text: string; cls: string }>> =
 
 const VENDORS: readonly Vendor[] = ['NVIDIA', 'AMD', 'Intel'];
 
-const PLANS: readonly { icon: string; text: string }[] = [
-  { icon: '⇩', text: 'Ďalšie kolá ručných opráv češtiny – aktualizácia príde cez launcher jedným klikom.' },
-  { icon: '+', text: `Porty, ktoré sa v PortWatch dostanú na 80 % a viac, pribudnú v menu „Nové z PortWatch“ automaticky.` },
-  { icon: '⚙', text: 'Odporúčané nastavenia grafiky pre každý port podľa tvojej karty.' },
-  { icon: '⟲', text: 'Automatická záloha uložení pred každou aktualizáciou buildu.' },
+const PLANS: readonly { icon: IconName; text: string }[] = [
+  { icon: 'lang', text: 'Ďalšie kolá ručných opráv češtiny – aktualizácia príde cez launcher jedným klikom.' },
+  { icon: 'sliders', text: 'Odporúčané nastavenia grafiky pre každý port podľa tvojej karty.' },
+  { icon: 'archive', text: 'Automatická záloha uložení pred každou aktualizáciou buildu.' },
 ];
 
 const NEWS: readonly { version: string; date: string; items: readonly string[] }[] = [
   {
-    version: 'v1.15.0',
-    date: '15. 12. 2026',
-    items: [
-      'Uloženia a zálohy: nový panel Hotové uloženia – uloženia v rôznych fázach príbehu (zoznam z Americas Launcher na GitHube) sa nainštalujú jedným klikom do vybraných buildov. Súčasné uloženia sa predtým automaticky zálohujú.',
-      'Uloženia a zálohy: panel Priečinky uložení ukazuje, kam ukladá každý build, či priečinok už existuje a kedy hra naposledy uložila.',
-      'Príprava shaderov VIctory (PREPARAR.cmd) ukazuje priebeh vo Výstupe hry aj v spodnej lište – launcher číta log, do ktorého skript presmeruje výstup.',
-      'Prvé vydanie launchera na GitHube – odteraz sa nové verzie ponúknu v spodnej lište a nainštalujú sa jedným klikom.',
-      'Repozitár, z ktorého sa launcher aktualizuje, sa berie z package.json (nastaví ho skript npm run publish).',
-      'Pri VODKA buildoch (VODKA, vodka-rdna) sa v spodnej lište pri tlačidle Pripraviť shadery dá vybrať kvalita prípravy: Plná, Vyvážená alebo Rýchla – rovnako ako v launcheri VODKA.',
-      'Konzola sa pri behu hry aj prípravy shaderov drží na najnovšom riadku – aj po prekreslení stránky (kým ju sám neposunieš vyššie).',
-      'Príprava shaderov je vidieť: spodná lišta ukazuje „Pripravujem shadery“ s posledným stavom namiesto „Hrá sa“, tlačidlo Zastaviť sa volá Zastaviť prípravu a launcher prepne na stránku portu s konzolou.',
-      'Konzola ukazuje aj priebeh, ktorý program prepisuje na jednom riadku (percentá, počty shaderov).',
-      'Opravené: režim Vyvážená pri vodka-rdna spúšťal neznámu voľbu a príprava hneď skončila chybou; staršie vodka.exe teraz dostanú --pipelines.',
-      'Opravené: sťahovanie runtime pred prípravou zlyhalo, keď bol launcher spustený z PowerShell 7 (Get-FileHash).',
-    ],
-  },
-  {
-    version: 'v1.14.0',
-    date: '15. 12. 2026',
-    items: [
-      'Spodná lišta ukazuje stav nášho launchera: aktuálna verzia alebo dostupná aktualizácia s dátumom vydania a tlačidlom Aktualizovať launcher.',
-      'Launcher sa aktualizuje sám z GitHub Releases: stiahne inštalačku, overí ju, nainštaluje sa a znova otvorí. Nastavenia ostanú.',
-      'Aktualizácie launchera sa kontrolujú pri spustení, každé 4 hodiny a tlačidlom Skontrolovať v spodnej lište.',
-    ],
-  },
-  {
-    version: 'v1.13.1',
-    date: '15. 12. 2026',
-    items: [
-      'Launcher sa volá VIce-CZ/SK Launcher. Nastavenia, uloženia aj čas hrania ostali zachované.',
-    ],
-  },
-  {
-    version: 'v1.13.0',
-    date: '15. 12. 2026',
-    items: [
-      'Porty majú oficiálne logá z ich GitHub repozitárov (VODKA, vodka-rdna, victory-bogdy, ReVive…); kde logo nie je, zobrazí sa avatar autora.',
-      'Logo portu je aj vo veľkom obrázku na stránke portu. Obrázky sa ukladajú na disk, takže fungujú aj bez internetu.',
-    ],
-  },
-  {
-    version: 'v1.12.1',
-    date: '15. 12. 2026',
-    items: [
-      'Prihlásenie na GitHub už netreba – launcher má vlastný prístup a kontroluje aktualizácie bez limitu 60 za hodinu.',
-    ],
-  },
-  {
-    version: 'v1.12.0',
-    date: '15. 12. 2026',
-    items: [
-      'Spodná lišta ako vo VODKA: stav buildu, Pripraviť shadery a Hrať pre každý port.',
-      'Kontrola PC: karta, VRAM, ovládač, pagefile, výnimky Defendera, herný režim – opravy jedným klikom.',
-      'Nastavenia hry pre všetky porty: stupne kvality podľa VRAM a RAM, zapíšu sa do každého buildu.',
-    ],
-  },
-  {
-    version: 'v1.10.0',
-    date: '15. 12. 2026',
-    items: [
-      'Nový vzhľad: jednotné ikony v celom launcheri, prehľadnejšia karta portu a zbalený výstup hry.',
-      'Pri aktualizácii vidíš, odkedy je dostupná (napr. „dostupná od 12. 12. 2026, pred 3 dňami“) – na stránke portu, v Mojich buildoch aj pri výbere verzie.',
-      'Pred každým spustením launcher skontroluje novú verziu a ponúkne „Aktualizovať a hrať“ alebo „Hrať bez aktualizácie“ (dá sa vypnúť v Nastaveniach).',
-    ],
-  },
-  {
-    version: 'v1.7.0',
-    date: '15. 12. 2026',
-    items: [
-      'Automatické porty: port, ktorý sa v rebríčku PortWatch dostane na 80 % a viac, sa sám objaví v menu „Nové z PortWatch“ (najviac 8).',
-      'Inštalácia, aktualizácia, čeština, zálohy a prenos uložení fungujú aj pri nich – z GitHub vydaní s kontrolou SHA-256.',
-      'Forky VODKA dostanú automaticky celý panel ⚙ Nastavenia hry; ostatné porty panel ⚙ Nastavenia hry s ich INI súbormi.',
-      '⚙ Nastavenia hry aj pre LarpCity a larp-amd (options.ini, controls.ini…) – ich launcher netreba.',
-    ],
-  },
-  {
-    version: 'v1.3.0',
-    date: '15. 12. 2026',
-    items: [
-      'Stránky portov ako v American Launcheri: zoznam portov (VODKA based / Larp based) a detail vybraného portu.',
-      'Hrať, prepínač Series S / Series X (Larp porty) a Zastaviť priamo na stránke portu, stav „Beží…“.',
-      'Konzola s výstupom hry a riadkom na vstup (napr. Enter pri sivej obrazovke po kompilácii shaderov).',
-      'Riadok „Nainštalované v“ s tlačidlami Otvoriť a Spravovať, upozornenia k prvému spusteniu a klávesové skratky.',
-      'Po skončení hry konzola ukáže, koľko si hral tentoraz a spolu.',
-    ],
-  },
-  {
-    version: 'v1.2.0',
-    date: '15. 12. 2026',
-    items: [
-      'Nový vzhľad: bočné menu so sekciami Hrať, Knižnica a Viac.',
-      'Každý port má vlastnú stránku – inštalácia ľubovoľnej verzie, aktualizácia, čeština, skóre PortWatch.',
-      'Domov: Rýchla hra, odporúčané porty podľa tvojej grafickej karty, čas hrania.',
-      'Uloženia a zálohy: záloha a obnova uložení každého buildu jedným klikom.',
-      'Stav portov: rebríček PortWatch s filtrom podľa výrobcu karty.',
-    ],
-  },
-  {
-    version: 'v1.1.0',
-    date: '14. 12. 2026',
-    items: ['Porty vodka-rdna a larp-amd.', 'Rebríček PortWatch.', 'LarpCity sa sťahuje z git.larpcity.xyz (GitHub zmazaný).'],
-  },
-  {
     version: 'v1.0.0',
-    date: '13. 12. 2026',
-    items: ['Prvá verzia: buildy VODKA a LarpCity, čeština jedným kliknutím, aktualizácie s overením SHA-256.'],
+    date: '16. 12. 2026',
+    items: [
+      'Prvé verejné vydanie launchera na GitHube – odteraz sa nové verzie (1.0.1, 1.0.2, …) ponúknu v spodnej lište a nainštalujú sa jedným klikom.',
+      'Porty VODKA, vodka-rdna, VIctory a LarpCity na jednom mieste: inštalácia, aktualizácie s overením SHA-256, spustenie hry a nastavenia portu.',
+      'Čeština jedným kliknutím do všetkých buildov naraz.',
+      'Príprava shaderov priamo z launchera: pri VODKA buildoch s výberom kvality Plná, Vyvážená alebo Rýchla; priebeh vidno v konzole aj v spodnej lište (aj pri VIctory PREPARAR.cmd).',
+      'Konzola sa drží na najnovšom riadku a ukazuje aj priebeh prepisovaný na jednom riadku (percentá, počty shaderov).',
+      'Uloženia a zálohy: Hotové uloženia v rôznych fázach príbehu (zoznam z Americas Launcher) jedným klikom, prehľad priečinkov uložení každého buildu a automatická záloha pred výmenou.',
+      'Stav portov a novinky z PortWatch, Kontrola PC.',
+      'Príprava shaderov sa už nepovažuje za spustenú hru – češtinu a uloženia môžeš inštalovať aj počas nej.',
+    ],
   },
 ];
 
@@ -1030,7 +935,7 @@ function renderHome(): void {
     ),
   );
 
-  $('home-plans').replaceChildren(...PLANS.map((p) => h('div', { class: 'plan' }, h('span', { class: 'pi' }, p.icon), p.text)));
+  $('home-plans').replaceChildren(...PLANS.map((p) => h('div', { class: 'plan' }, h('span', { class: 'pi' }, icon(p.icon)), h('span', {}, p.text))));
 }
 
 function portChip(x: PortWatchScore): HTMLButtonElement {
