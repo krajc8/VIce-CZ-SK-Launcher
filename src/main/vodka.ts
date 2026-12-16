@@ -13,6 +13,7 @@ import path from 'node:path';
 import type { GpuVendor, InstalledBuild, Settings, VodkaChoice, VodkaRuntime, VodkaSettingDef, VodkaSetup } from '../shared/types';
 import { exists, isDir, isRecord, readText } from './fsutil';
 import type { RunStep } from './runner';
+import { writePrepareMark, type PrepareMode } from './prepmark';
 
 export const GAME_EXE = 'game_scarlett_master.exe';
 const TITLE_ID = '7952987A';
@@ -684,7 +685,16 @@ export async function vodkaSteps(
     const balanced = (await prepareFlags(exe)).includes('--prepare-mode') ? ['--prepare-mode', 'balanced'] : ['--pipelines'];
     const mode = prepare === 'fast' ? [] : prepare === 'balanced' ? balanced : ['--pipelines'];
     const scan = await gameScanPaths(r.gameDir, [r.dataDir, r.cacheDir, b.dir, s.buildsDir]);
-    steps.push({ file: exe, args: ['prepare-shaders', ...scan, ...mode], cwd: b.dir, env, hide: true, label: 'Pripravujem shadery (prvýkrát to trvá 10 – 60 minút)…' });
+    const done: PrepareMode = prepare === 'fast' ? 'fast' : prepare === 'balanced' ? 'balanced' : 'full';
+    steps.push({
+      file: exe,
+      args: ['prepare-shaders', ...scan, ...mode],
+      cwd: b.dir,
+      env,
+      hide: true,
+      label: 'Pripravujem shadery (prvýkrát to trvá 10 – 60 minút)…',
+      onSuccess: () => writePrepareMark(r.cacheDir, done),
+    });
     return { steps, error: '' };
   }
 

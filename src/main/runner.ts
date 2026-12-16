@@ -220,6 +220,8 @@ export interface RunStep {
   continueOnError?: boolean;
   /** text do konzoly pred krokom */
   label?: string;
+  /** po úspešnom skončení kroku (kód 0, nezastavený) – napr. značka dokončenej prípravy shaderov */
+  onSuccess?: () => Promise<void>;
 }
 
 function spawnStep(step: RunStep): ChildProcess {
@@ -306,13 +308,22 @@ export function startSteps(buildId: string, steps: RunStep[], task: RunTask = 'p
       done = true;
       flush(buildId, run);
       const failed = error !== null || (code !== null && code !== 0);
-      if (!last && !stopped && (!failed || step.continueOnError)) {
-        if (failed) push(buildId, run, `${name} skončil s chybou${error ? `: ${error}` : ` (kód ${code})`} – pokračujem.`);
-        runStep(i + 1);
-        return;
-      }
-      if (error !== null) finish(`Spustenie zlyhalo: ${error}`);
-      else finish(`${name} skončil${code !== null ? ` s kódom ${code}` : ''}.`);
+      const proceed = (): void => {
+        if (!last && !stopped && (!failed || step.continueOnError)) {
+          if (failed) push(buildId, run, `${name} skončil s chybou${error ? `: ${error}` : ` (kód ${code})`} – pokračujem.`);
+          runStep(i + 1);
+          return;
+        }
+        if (error !== null) finish(`Spustenie zlyhalo: ${error}`);
+        else finish(`${name} skončil${code !== null ? ` s kódom ${code}` : ''}.`);
+      };
+      // záznam o úspechu sa zapíše skôr, než launcher po skončení obnoví stav (napr. shaderov)
+      if (!failed && code === 0 && !stopped && step.onSuccess) {
+        step
+          .onSuccess()
+          .catch((e: unknown) => push(buildId, run, `Záznam o dokončení sa nepodarilo uložiť: ${e instanceof Error ? e.message : String(e)}`))
+          .finally(proceed);
+      } else proceed();
     };
     child.on('error', (e) => end(null, e.message));
     child.on('exit', (code) => {

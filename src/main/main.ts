@@ -6,7 +6,7 @@ import { iniSave, iniSetup } from './ini';
 import { findBuild, launchFileForMode, scanBuilds } from './builds';
 import { czechInfo, czechState, disableCzech, installCzech } from './czech';
 import { errorText, exists } from './fsutil';
-import { cleanupTemp, installRelease, prepareVictory, removeBuild, updateBuild } from './installer';
+import { cleanupTemp, installRelease, prepareVictory, removeBuild, repairNestedUpdates, updateBuild } from './installer';
 import { fetchPortWatch } from './portwatch';
 import { latestFor, listReleases, updateFor } from './releases';
 import { listPlaytime, onPlaytimeChange, startSession } from './playtime';
@@ -855,6 +855,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
     if (!process.env['SK_SMOKE']) startGameWatch();
     await cleanupTemp(await loadSettings()).catch(() => undefined);
+    if (!process.env['SK_SMOKE']) await repairNestedUpdates(await loadSettings()).catch(() => []);
     const smoke = process.env['SK_SMOKE'];
     if (smoke) await smokeTest(smoke);
   }).catch((e: unknown) => {

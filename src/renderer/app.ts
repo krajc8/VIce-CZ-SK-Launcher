@@ -279,6 +279,15 @@ const PLANS: readonly { icon: IconName; text: string }[] = [
 
 const NEWS: readonly { version: string; date: string; items: readonly string[] }[] = [
   {
+    version: 'v1.0.5',
+    date: '16. 12. 2026',
+    items: [
+      'Opravená aktualizácia LarpCity: keď bol v UPDATE balíku vedľa priečinka Larp aj návod, nová verzia sa rozbalila do Larp-1.4\\Larp a v hre ostala stará. Launcher takto pokazenú inštaláciu pri štarte sám opraví.',
+      'Pri aktualizácii LarpCity sa zmaže starý bin\\shader-replace, ako káže návod k UPDATE.',
+      'Stav shaderov pri novej vodka-rdna (nový formát cache): po úspešnej príprave launcher správne ukáže „Shadery pripravené“ a po aktualizácii portu „treba znova“.',
+    ],
+  },
+  {
     version: 'v1.0.4',
     date: '16. 12. 2026',
     items: [

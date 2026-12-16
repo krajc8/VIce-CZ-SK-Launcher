@@ -74,11 +74,56 @@ async function fetchAndExtract(
   await fs.mkdir(out);
   await run(SYSTEM_TAR, ['-xf', zip, '-C', out]);
   await fs.rm(zip, { force: true });
-  // balík LarpCity má vnútri priečinok „Larp“ – vezmeme jeho obsah
+  return { root: await packageRoot(out), tmp };
+}
+
+/** Súbory vedľa obalového priečinka, ktoré sú len návodom k balíku (napr. INSTALL-UPDATE.txt v UPDATE zipe LarpCity). */
+const DOC_FILE = /\.(txt|md|html?|pdf)$/i;
+
+/**
+ * Koreň obsahu balíka. Balíky LarpCity majú všetko v priečinku „Larp“ – FULL zip len ten priečinok,
+ * UPDATE zip ešte aj INSTALL-UPDATE.txt vedľa neho. Obal sa zloží, keď je jediným priečinkom
+ * a vedľa neho sú nanajvýš návody (priečinok `bin` obalom nie je nikdy).
+ */
+export async function packageRoot(out: string): Promise<string> {
   const entries = await fs.readdir(out, { withFileTypes: true });
-  const only = entries.length === 1 ? entries[0] : undefined;
-  const root = only && only.isDirectory() ? path.join(out, only.name) : out;
-  return { root, tmp };
+  const dirs = entries.filter((e) => e.isDirectory());
+  const only = dirs.length === 1 ? dirs[0] : undefined;
+  if (!only || only.name.toLowerCase() === 'bin') return out;
+  const rest = entries.filter((e) => e !== only);
+  return rest.every((e) => e.isFile() && DOC_FILE.test(e.name)) ? path.join(out, only.name) : out;
+}
+
+/** Náhradné shadery LarpCity: UPDATE návod káže starý priečinok pred rozbalením zmazať (vyradené shadery by ostali). */
+const SHADER_REPLACE = path.join('bin', 'shader-replace');
+
+/**
+ * Oprava inštalácií pokazených launcherom do 1.0.4: UPDATE zip LarpCity sa rozbalil do vnoreného
+ * priečinka `<build>\Larp` namiesto koreňa buildu (runtime ostal starý, verzia v značke už nová).
+ * Obsah vnoreného priečinka sa presunie do koreňa ako pri správnej aktualizácii.
+ */
+export async function repairNestedUpdate(build: InstalledBuild): Promise<boolean> {
+  if (build.kind !== 'larp') return false;
+  const nested = path.join(build.dir, 'Larp');
+  if (!exists(path.join(nested, 'bin')) || !exists(path.join(nested, 'BUILD.txt')) || !exists(path.join(build.dir, 'bin'))) return false;
+  if (exists(path.join(nested, SHADER_REPLACE))) await fs.rm(path.join(build.dir, SHADER_REPLACE), { recursive: true, force: true });
+  await fs.cp(nested, build.dir, { recursive: true, force: true });
+  await fs.rm(nested, { recursive: true, force: true });
+  return true;
+}
+
+/** Pri štarte launchera opraví vnorené aktualizácie (len keď hra ani príprava shaderov nebeží). */
+export async function repairNestedUpdates(s: Settings): Promise<string[]> {
+  if (await busyMessage()) return [];
+  const fixed: string[] = [];
+  for (const b of await scanBuilds(s)) {
+    try {
+      if (await repairNestedUpdate(b)) fixed.push(b.name);
+    } catch {
+      // ďalší pokus pri ďalšom štarte launchera
+    }
+  }
+  return fixed;
 }
 
 async function uniqueDir(base: string): Promise<string> {
@@ -312,6 +357,7 @@ export async function updateBuild(
     for (const name of await keepOnUpdate(rel, build.dir)) {
       if (exists(path.join(build.dir, name))) await fs.rm(path.join(got.root, name), { recursive: true, force: true });
     }
+    if (exists(path.join(got.root, SHADER_REPLACE))) await fs.rm(path.join(build.dir, SHADER_REPLACE), { recursive: true, force: true });
     await fs.cp(got.root, build.dir, { recursive: true, force: true });
     const old = await readMarker(build.dir);
     await writeMarker(build.dir, {

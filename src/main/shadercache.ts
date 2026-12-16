@@ -2,7 +2,8 @@
  * Stav cache shaderov buildu – či sú shadery pripravené, rozpracované alebo zastarané po aktualizácii.
  *
  * VODKA a Larp (rovnaký engine): <cache>/pipelines/created-shaders.bin + blobs-…/warm-manifest-v1.bin
- * (manifest vzniká až po dokončenej príprave pipeline).
+ * (manifest vzniká až po dokončenej príprave pipeline). VODKA 1.4.2+ má cache v balíkoch (shaders.data, blobs.data)
+ * bez týchto súborov – preto má prednosť záznam launchera o dokončenej príprave (prepmark.ts).
  * VIctory: %LOCALAPPDATA%\VIctoryBogdy\bogdy-cache + logy prípravy; úspešná príprava končí súhrnom
  * `prepared  N/M shaders (…)`.
  */
@@ -10,6 +11,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { InstalledBuild, Settings, ShaderStatus } from '../shared/types';
 import { exists, readText } from './fsutil';
+import { readPrepareMark } from './prepmark';
 import { vodkaCacheDir } from './vodka';
 
 async function mtime(p: string): Promise<number | null> {
@@ -53,6 +55,21 @@ async function engineStatus(cacheDir: string, exe: string, canPrepare: boolean):
   const exeTime = await mtime(exe);
   const where = `Cache: ${cacheDir}`;
 
+  // záznam launchera o úspešne dokončenej príprave platí pre každé rozloženie cache
+  const mark = await readPrepareMark(cacheDir);
+  if (mark !== null) {
+    if (exeTime !== null && exeTime > mark.at) return status('stale', 'Shadery treba pripraviť znova', `${STALE}\n${where}`, mark.at);
+    if (mark.mode === 'fast') {
+      return status(
+        'partial',
+        'Shadery čiastočne',
+        `Shadery sú preložené Rýchlou prípravou (${when(mark.at)}), pipeline sa dokompilujú pri štarte hry. Pre plnú prípravu zvoľ Shadery: Plná a stlač Pripraviť shadery.\n${where}`,
+        mark.at,
+      );
+    }
+    return status('ready', 'Shadery pripravené', `Príprava dobehla ${when(mark.at)}. Hra sa spustí bez dlhého čakania.\n${where}`, mark.at);
+  }
+
   if (manifest !== null) {
     if (exeTime !== null && exeTime > manifest) return status('stale', 'Shadery treba pripraviť znova', `${STALE}\n${where}`, manifest);
     return status('ready', 'Shadery pripravené', `Shadery aj pipeline sú pripravené (${when(manifest)}). Hra sa spustí bez dlhého čakania.\n${where}`, manifest);
@@ -67,7 +84,11 @@ async function engineStatus(cacheDir: string, exe: string, canPrepare: boolean):
     );
   }
   if ((await entries(path.join(cacheDir, 'shaders'))).length > 0) {
-    return status('partial', 'Shadery čiastočne', `Príprava začala, ale nedobehla. Stlač Pripraviť shadery – pokračuje tam, kde prestala.\n${where}`);
+    return status(
+      'partial',
+      'Shadery čiastočne',
+      `V cache sú shadery, ale dokončená príprava nie je zaznamenaná – nedobehla, alebo ich čiastočne preložila hra. Stlač Pripraviť shadery – hotové sa preskočia a pokračuje tam, kde prestala.\n${where}`,
+    );
   }
   const how = canPrepare
     ? 'Prvý štart hry ich bude dlho pripravovať – lepšie je stlačiť Pripraviť shadery vopred.'
