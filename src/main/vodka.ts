@@ -506,6 +506,13 @@ async function gameLayout(gameDir: string): Promise<{ files: Set<string>; wholeD
 const NOT_GAME_DIR = /^(\.git|\.venv|node_modules|cache|logs?|save-?backups?|backups?|tools|launcher|src|larp.*|vodka.*|victory.*|mods|packs?-?backup)$/i;
 
 /**
+ * Obsah hry bez jediného shadera (overené: samy dajú `PROGRESS 0/0`, bez nich je počet shaderov rovnaký).
+ * Spolu ~173 GB – vodka ich pred prvým `PROGRESS` celé prečíta, takže príprava by za studena
+ * mlčky čítala aj desiatky minút a vyzerala by, že sa nespustila.
+ */
+const NO_SHADERS = /^((levels|audio|movies|navmeshes|anim)\.rpf|data\\ttdb)$/i;
+
+/**
  * Cesty pre `vodka.exe prepare-shaders`. Ten prehľadáva zadané priečinky rekurzívne – keď dostane celý
  * priečinok hry a v ňom sú aj iné porty, ich cache, zálohy uložených pozícií alebo node_modules
  * (stovky tisíc súborov), číta desiatky GB a príprava sa nikdy nerozbehne. Preto mu dáme len obsah hry:
@@ -531,7 +538,8 @@ export async function gameScanPaths(gameDir: string, exclude: readonly string[])
       for (const it of items) {
         const r = rel === '' ? it.name.toLowerCase() : `${rel}\\${it.name.toLowerCase()}`;
         const full = path.join(abs, it.name);
-        if (it.isDirectory()) {
+        if (NO_SHADERS.test(r)) pure = false;
+        else if (it.isDirectory()) {
           if (layout.wholeDirs.has(r) || [...layout.wholeDirs].some((w) => r.startsWith(`${w}\\`))) picked.push(full);
           else if (dirs.has(r) && (await walk(r))) picked.push(full);
           else pure = false;
@@ -553,8 +561,14 @@ export async function gameScanPaths(gameDir: string, exclude: readonly string[])
   const out: string[] = [];
   for (const it of items) {
     const full = path.join(gameDir, it.name);
+    if (NO_SHADERS.test(it.name)) continue;
     if (!it.isDirectory()) out.push(full);
-    else if (!NOT_GAME_DIR.test(it.name) && !skip.has(full.toLowerCase()) && !exists(path.join(full, '.sk-launcher.json'))) out.push(full);
+    else if (!NOT_GAME_DIR.test(it.name) && !skip.has(full.toLowerCase()) && !exists(path.join(full, '.sk-launcher.json'))) {
+      // „data“ obsahuje ttdb (~57 GB bez shaderov) – ostatné jeho položky áno, ttdb nie
+      const sub = /^data$/i.test(it.name) ? await fs.readdir(full).catch((): string[] => []) : [];
+      if (sub.some((n) => NO_SHADERS.test(`data\\${n}`))) out.push(...sub.filter((n) => !NO_SHADERS.test(`data\\${n}`)).map((n) => path.join(full, n)));
+      else out.push(full);
+    }
   }
   return out.length > 0 ? out : [gameDir];
 }

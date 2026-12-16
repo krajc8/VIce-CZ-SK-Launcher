@@ -279,6 +279,14 @@ const PLANS: readonly { icon: IconName; text: string }[] = [
 
 const NEWS: readonly { version: string; date: string; items: readonly string[] }[] = [
   {
+    version: 'v1.0.4',
+    date: '16. 12. 2026',
+    items: [
+      'Rýchlejší štart prípravy shaderov pri VODKA a vodka-rdna: veľké archívy bez shaderov (levels, audio, movies, navmeshes, anim) a data\\ttdb sa už neprehľadávajú – namiesto 208 GB sa číta asi 35 GB.',
+      'Hneď po spustení prípravy shaderov sa v spodnej lište ukáže „hľadám shadery v súboroch hry…“, takže je jasné, že príprava beží.',
+    ],
+  },
+  {
     version: 'v1.0.3',
     date: '16. 12. 2026',
     items: [

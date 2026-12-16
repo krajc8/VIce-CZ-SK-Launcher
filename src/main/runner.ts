@@ -285,6 +285,10 @@ export function startSteps(buildId: string, steps: RunStep[], task: RunTask = 'p
     const name = path.basename(step.file);
     if (step.label) push(buildId, run, step.label);
     push(buildId, run, `> ${name}${step.args.length ? ` ${step.args.join(' ')}` : ''}`);
+    // vodka pred prvým `PROGRESS` číta súbory hry (pri studenom disku aj minútu) – nech lišta nie je prázdna
+    if (step.args[0] === 'prepare-shaders') {
+      emit({ buildId, line: null, running: run.running, task: run.task, progress: 'hľadám shadery v súboroch hry…' });
+    }
     let child: ChildProcess;
     try {
       child = spawnStep(step);
