@@ -8,6 +8,7 @@ import { czechState, installCzech } from './czech';
 import { gameActivity, hasPwsh7 } from './system';
 import { errorText, exists, isDir, isRecord, listDirs, readText } from './fsutil';
 import { expectedSha256 } from './releases';
+import { backupBeforeUpdate } from './saves';
 
 const VICTORY_FOLDER_FILE = 'game-folder.txt';
 
@@ -294,6 +295,12 @@ export async function updateBuild(
 ): Promise<ActionResult> {
   const busy = await busyMessage();
   if (busy) return { ok: false, message: busy };
+  sink({ taskId, phase: 'copy', received: 0, total: 0, message: 'Zálohujem uloženia…' });
+  const saved = await backupBeforeUpdate(build, rel.version);
+  if (!saved.ok) {
+    sink({ taskId, phase: 'error', received: 0, total: 0, message: saved.message });
+    return saved;
+  }
   const before = await czechState(build.dir, s);
   const hadCzech = before === 'current' || before === 'outdated';
   const asset = rel.update ?? rel.full;
@@ -319,7 +326,7 @@ export async function updateBuild(
       note = cz.ok ? ' Čeština ostala zapnutá.' : ` ${cz.message}`;
     }
     sink({ taskId, phase: 'done', received: 0, total: 0, message: 'Hotovo' });
-    return { ok: true, message: `${build.name} aktualizovaný na ${rel.version}.${note}` };
+    return { ok: true, message: `${build.name} aktualizovaný na ${rel.version}.${saved.message}${note}` };
   } catch (e) {
     sink({ taskId, phase: 'error', received: 0, total: 0, message: errorText(e) });
     return { ok: false, message: errorText(e) };

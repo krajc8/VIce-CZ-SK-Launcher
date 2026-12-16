@@ -12,6 +12,7 @@ import { latestFor, listReleases, updateFor } from './releases';
 import { listPlaytime, onPlaytimeChange, startSession } from './playtime';
 import { attachExternal, isAttached, isRunning, onRunEvent, onRunExit, runStates, sendInput, startRun, startSteps, stopRun, stopRunOnly } from './runner';
 import {
+  backupBeforeUpdate,
   backupSaves,
   deleteBackup,
   installSavePack,
@@ -679,6 +680,21 @@ async function smokeTest(outDir: string): Promise<void> {
     console.log('SAVE', await iniSave(fake, { [k(sfile, 'picture', 'frame_rate')]: '40', [k(sfile, 'picture', 'upscaler')]: 'fsr', [k('options.ini', '', 'prompts')]: 'playstation' }));
     const after = await iniSetup(fake);
     console.log('AFTER created', JSON.stringify(after.created), JSON.stringify(after.entries.filter((e) => /^(frame_rate|upscaler|prompts|resolution)$/.test(e.key)).map((e) => [e.file, e.key, e.value])));
+    app.quit();
+    return;
+  }
+  const testAuto = process.env['SK_SMOKE_AUTOBACKUP'];
+  if (testAuto) {
+    const b = (await scanBuilds(s)).find((x) => x.name === testAuto);
+    if (b) {
+      for (let i = 0; i < 7; i++) {
+        console.log('AUTO', i, JSON.stringify(await backupBeforeUpdate(b, `9.9.${i}`)));
+        await new Promise((r) => setTimeout(r, 30));
+      }
+      const list = await listBackups(b);
+      console.log('LIST', JSON.stringify(list.map((x) => [x.note, x.files])));
+      for (const x of list) await deleteBackup(b, x.id);
+    }
     app.quit();
     return;
   }

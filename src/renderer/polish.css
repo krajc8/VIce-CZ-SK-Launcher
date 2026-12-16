@@ -247,7 +247,7 @@ body { grid-template-rows: 34px 1fr 66px; grid-template-areas: 'title title' 'na
 .pc-loading { padding: 40px; text-align: center; color: var(--muted); }
 
 /* ---------- spoločné nastavenia ---------- */
-.tier-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.tier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
 .tier {
   text-align: left; padding: 12px 14px; border-radius: 12px; cursor: pointer; color: var(--text);
   border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); font: inherit;
@@ -374,6 +374,10 @@ body { grid-template-rows: 34px 1fr 66px; grid-template-areas: 'title title' 'na
 .pd-chip.bad { color: var(--bad); background: rgba(255, 84, 112, 0.08); border: 1px solid rgba(255, 84, 112, 0.25); }
 .pd-chip.run { color: #9fb4ff; background: rgba(120, 150, 255, 0.08); border: 1px solid rgba(120, 150, 255, 0.25); }
 .pd-chip[title] { cursor: help; }
+button.pd-chip-btn { font-family: inherit; cursor: pointer; color: var(--text, #e8e8f0); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); transition: filter 0.15s; }
+button.pd-chip-btn.ok { color: var(--ok); background: rgba(62, 232, 161, 0.08); border-color: rgba(62, 232, 161, 0.22); }
+button.pd-chip-btn.warn { color: var(--warn); background: rgba(255, 181, 71, 0.08); border-color: rgba(255, 181, 71, 0.25); }
+button.pd-chip-btn:hover { filter: brightness(1.25); }
 .btn.bb-sh-ready { color: var(--ok); }
 .btn.bb-sh-stale, .btn.bb-sh-partial { color: var(--warn); }
 .btn.bb-sh-none { color: var(--bad); }

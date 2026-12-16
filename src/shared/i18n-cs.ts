@@ -858,4 +858,30 @@ Príprava ešte nikdy nedobehla do konca ⇒ Příprava ještě nikdy nedoběhla
  (posledná ⇒  (poslední
 . Stlač Pripraviť shadery – pokračuje tam, kde prestala. ⇒ . Stiskni Připravit shadery – pokračuje tam, kde skončila.
 Shadery ešte neboli pripravené. Prvá príprava trvá okolo hodiny – spusti ju vopred tlačidlom Pripraviť shadery. ⇒ Shadery ještě nebyly připravené. První příprava trvá kolem hodiny – spusť ji předem tlačítkem Připravit shadery.
+Jedny nastavenia hry pre všetky porty: nastavuješ ich len v menu Nastavenia hry a launcher ich pred každým spustením zapíše do portu, ktorý hráš. ⇒ Jedno nastavení hry pro všechny porty: nastavuješ ho jen v menu Nastavení hry a launcher ho před každým spuštěním zapíše do portu, který hraješ.
+Launcher sám nájde, kde má ktorý port limit FPS, rozlíšenie, upscaler, textúry a ďalšie nastavenia – funguje to aj pri novom porte. ⇒ Launcher sám najde, kde má který port limit FPS, rozlišení, upscaler, textury a další nastavení – funguje to i u nového portu.
+Na stránke portu je namiesto vlastných nastavení štítok, ktorý ukáže, koľko nastavení launchera port podporuje. ⇒ Na stránce portu je místo vlastního nastavení štítek, který ukáže, kolik nastavení launcheru port podporuje.
+Nový stupeň grafiky „Automaticky podľa karty“: launcher vyberie nastavenia podľa VRAM a RAM tvojho PC a pri každom porte použije to, čo port vie (napr. FSR namiesto XeSS). ⇒ Nový stupeň grafiky „Automaticky podle karty“: launcher vybere nastavení podle VRAM a RAM tvého PC a u každého portu použije to, co port umí (např. FSR místo XeSS).
+Pred každou aktualizáciou buildu launcher automaticky zálohuje uloženia. Nájdeš ich v Uloženia a zálohy, ostáva posledných 5 automatických záloh. ⇒ Před každou aktualizací buildu launcher automaticky zálohuje uložené hry. Najdeš je v Uložené hry a zálohy, zůstává posledních 5 automatických záloh.
+Grafiku (rozlíšenie, upscaler XeSS/FSR, limit FPS) nastavíš v launcheri v menu Nastavenia hry – platia pre všetky porty, launcher VODKA netreba. Chýbajúci runtime sa stiahne sám pred prvou hrou. ⇒ Grafiku (rozlišení, upscaler XeSS/FSR, limit FPS) nastavíš v launcheru v menu Nastavení hry – platí pro všechny porty, launcher VODKA není potřeba. Chybějící runtime se stáhne sám před první hrou.
+Nastavenia z menu Nastavenia hry launcher zapíše aj do tohto portu – sám nájde, kde ich má. Ak ich port má len vo vlastnom okne, spustí sa jeho okno. ⇒ Nastavení z menu Nastavení hry launcher zapíše i do tohoto portu – sám najde, kde je má. Pokud je port má jen ve vlastním okně, spustí se jeho okno.
+ – nastavenia z menu Nastavenia hry ⇒  – nastavení z menu Nastavení hry
+Podľa tvojej karty:  ⇒ Podle tvé karty: 
+Podľa tvojej karty ⇒ Podle tvé karty
+Launcher vyberie kvalitu podľa VRAM a RAM a pri každom porte použije to, čo port vie. ⇒ Launcher vybere kvalitu podle VRAM a RAM a u každého portu použije to, co port umí.
+Pred každým spustením hry ich launcher zapíše do portu, ktorý spúšťaš. Sám nájde, kde ktorý port má limit FPS, rozlíšenie, upscaler a ďalšie nastavenia – aj pri novom porte. Čo port nemá, vynechá. ⇒ Před každým spuštěním hry je launcher zapíše do portu, který spouštíš. Sám najde, kde který port má limit FPS, rozlišení, upscaler a další nastavení – i u nového portu. Co port nemá, vynechá.
+ · „Automaticky“ = vyberie launcher ⇒  · „Automaticky“ = vybere launcher
+Uložené. Launcher ich zapíše do portu pred každým spustením hry. ⇒ Uloženo. Launcher je zapíše do portu před každým spuštěním hry.
+ · port nemá:  ⇒  · port nemá: 
+Launcher pred spustením nastaví:  ⇒ Launcher před spuštěním nastaví: 
+Tento port nemá žiadne nastavenie, ktoré launcher pozná. ⇒ Tento port nemá žádné nastavení, které launcher zná.
+Tento port nemá:  ⇒ Tento port nemá: 
+Nastavenia sú spoločné pre všetky porty – klikni pre zmenu. ⇒ Nastavení jsou společná pro všechny porty – klikni pro změnu.
+Automaticky podľa karty pre  ⇒ Automaticky podle karty pro 
+Automaticky podľa karty ⇒ Automaticky podle karty
+Predvoľba kvality ⇒ Předvolba kvality
+Zálohujem uloženia… ⇒ Zálohuji uložené hry…
+ Uloženia sú zálohované (Uloženia a zálohy). ⇒  Uložené hry jsou zálohované (Uložené hry a zálohy).
+Automatická záloha uložení zlyhala, aktualizácia sa nespustila:  ⇒ Automatická záloha uložených her selhala, aktualizace se nespustila: 
+automatická záloha pred aktualizáciou na  ⇒ automatická záloha před aktualizací na 
 `;

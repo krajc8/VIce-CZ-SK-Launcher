@@ -180,6 +180,27 @@ export async function backupSaves(build: InstalledBuild): Promise<ActionResult> 
   }
 }
 
+const AUTO_NOTE = 'automatická záloha pred aktualizáciou';
+/** koľko automatických záloh na build sa nechá (ručné sa nemažú nikdy) */
+const AUTO_KEEP = 5;
+
+/**
+ * Automatická záloha pred aktualizáciou buildu. Build bez uložení → `{ ok: true, message: '' }`.
+ * Necháva len posledných AUTO_KEEP automatických záloh, aby nezaberali miesto.
+ */
+export async function backupBeforeUpdate(build: InstalledBuild, version: string): Promise<ActionResult> {
+  const src = await savesDir(build);
+  if (!src || (await dirStats(src)).files === 0) return { ok: true, message: '' };
+  try {
+    await makeBackup(build, src, `${AUTO_NOTE} na ${version}`);
+  } catch (e) {
+    return { ok: false, message: `Automatická záloha uložení zlyhala, aktualizácia sa nespustila: ${errorText(e)}` };
+  }
+  const autos = (await listBackups(build)).filter((b) => b.note.startsWith(AUTO_NOTE));
+  for (const old of autos.slice(AUTO_KEEP)) await fs.rm(old.dir, { recursive: true, force: true }).catch(() => undefined);
+  return { ok: true, message: ' Uloženia sú zálohované (Uloženia a zálohy).' };
+}
+
 function validId(id: string): boolean {
   return /^[\w-]+$/.test(id);
 }

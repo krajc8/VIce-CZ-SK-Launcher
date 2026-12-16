@@ -5,8 +5,6 @@ import type {
   CzechPackInfo,
   CzechState,
   GpuVendor,
-  IniEntry,
-  IniSetup,
   InstalledBuild,
   KnownChannel,
   LauncherApi,
@@ -31,10 +29,10 @@ import type {
   SystemInfo,
   UpdateInfo,
   VodkaChoice,
-  VodkaGroup,
   VodkaSetup,
 } from '../shared/types';
 import { isLang } from '../shared/i18n.js';
+import { mapSettings, type GameSettingName, type Slot } from '../shared/gamemap.js';
 import { startTranslation } from './i18n-dom.js';
 
 declare global {
@@ -81,7 +79,7 @@ const STATIC_PORTS: readonly PortDef[] = [
     family: 'vodka',
     short: 'VR',
     warn: 'Prvé spustenie: zostavuje sa shader cache (desiatky minút, okolo 800 MB). Hra môže pri tom raz spadnúť – spusti ju znova, hotová časť cache sa zachová.',
-    tip: 'Grafiku (rozlíšenie, upscaler XeSS/FSR, limit FPS), ovládač aj runtime nastavíš tu v launcheri cez ⚙ Nastavenia hry – launcher VODKA netreba. F9 zobrazí výkonový panel, F10 menu nastavení v hre.',
+    tip: 'Grafiku (rozlíšenie, upscaler XeSS/FSR, limit FPS) nastavíš v launcheri v menu Nastavenia hry – platia pre všetky porty, launcher VODKA netreba. Chýbajúci runtime sa stiahne sám pred prvou hrou. F9 zobrazí výkonový panel, F10 menu nastavení v hre.',
     name: 'vodka-rdna',
     author: 'VGLALALA',
     repo: 'VGLALALA/vodka-rdna',
@@ -96,7 +94,7 @@ const STATIC_PORTS: readonly PortDef[] = [
     family: 'vodka',
     short: 'V',
     warn: 'Prvé spustenie: zostavuje sa shader cache (desiatky minút, okolo 800 MB). Hra môže pri tom raz spadnúť – spusti ju znova, hotová časť cache sa zachová.',
-    tip: 'Grafiku (rozlíšenie, upscaler XeSS/FSR, limit FPS), ovládač aj runtime nastavíš tu v launcheri cez ⚙ Nastavenia hry – launcher VODKA netreba. F9 zobrazí výkonový panel, F10 menu nastavení v hre.',
+    tip: 'Grafiku (rozlíšenie, upscaler XeSS/FSR, limit FPS) nastavíš v launcheri v menu Nastavenia hry – platia pre všetky porty, launcher VODKA netreba. Chýbajúci runtime sa stiahne sám pred prvou hrou. F9 zobrazí výkonový panel, F10 menu nastavení v hre.',
     name: 'VODKA',
     author: 'skuza',
     repo: 'skuza-oss/vodka',
@@ -204,7 +202,7 @@ function initials(name: string): string {
 const AUTO_WARN =
   'Port bol pridaný automaticky z rebríčka PortWatch, launcher ho podrobne nepozná. Prvé spustenie väčšinou kompiluje shadery (desiatky minút) – nezatváraj hru. Ak sa nespustí, otvor priečinok buildu a pozri jeho README.';
 const AUTO_TIP_INI =
-  'Ak port ukladá nastavenia do INI súborov, upravíš ich tu cez ⚙ Nastavenia hry. Ak ich má len vo vlastnom okne, spustí sa jeho okno. V hre zvyčajne F9 = výkonový panel, F10 = menu nastavení.';
+  'Nastavenia z menu Nastavenia hry launcher zapíše aj do tohto portu – sám nájde, kde ich má. Ak ich port má len vo vlastnom okne, spustí sa jeho okno. V hre zvyčajne F9 = výkonový panel, F10 = menu nastavení.';
 
 /** Port z PortWatch alebo z nainštalovaného buildu, ktorý launcher pridal automaticky. */
 function autoPortDef(channel: AutoChannel, x: PortWatchScore | null): PortDef {
@@ -277,11 +275,21 @@ const VENDORS: readonly Vendor[] = ['NVIDIA', 'AMD', 'Intel'];
 
 const PLANS: readonly { icon: IconName; text: string }[] = [
   { icon: 'lang', text: 'Ďalšie kolá ručných opráv češtiny – aktualizácia príde cez launcher jedným klikom.' },
-  { icon: 'sliders', text: 'Odporúčané nastavenia grafiky pre každý port podľa tvojej karty.' },
-  { icon: 'archive', text: 'Automatická záloha uložení pred každou aktualizáciou buildu.' },
 ];
 
-const NEWS: readonly { version: string; date: string; items: readonly string[] }[] = [];
+const NEWS: readonly { version: string; date: string; items: readonly string[] }[] = [
+  {
+    version: 'v1.0.2',
+    date: '16. 12. 2026',
+    items: [
+      'Jedny nastavenia hry pre všetky porty: nastavuješ ich len v menu Nastavenia hry a launcher ich pred každým spustením zapíše do portu, ktorý hráš.',
+      'Launcher sám nájde, kde má ktorý port limit FPS, rozlíšenie, upscaler, textúry a ďalšie nastavenia – funguje to aj pri novom porte.',
+      'Na stránke portu je namiesto vlastných nastavení štítok, ktorý ukáže, koľko nastavení launchera port podporuje.',
+      'Nový stupeň grafiky „Automaticky podľa karty“: launcher vyberie nastavenia podľa VRAM a RAM tvojho PC a pri každom porte použije to, čo port vie (napr. FSR namiesto XeSS).',
+      'Pred každou aktualizáciou buildu launcher automaticky zálohuje uloženia. Nájdeš ich v Uloženia a zálohy, ostáva posledných 5 automatických záloh.',
+    ],
+  },
+];
 
 // ---------- pomocníci ----------
 
@@ -527,18 +535,9 @@ interface State {
   familyPort: Partial<Record<FamilyId, PortId>>;
   /** výstup a stav procesov spustených z launchera */
   runs: Map<string, { running: boolean; log: string[]; task: RunTask; progress: string }>;
-  panel: '' | 'install' | 'manage' | 'settings';
-  /** nastavenia VODKA buildu (panel ⚙ Nastavenia hry) */
+  panel: '' | 'install' | 'manage';
+  /** nastavenia VODKA buildu (režim prípravy shaderov) */
   vodka: VodkaSetup | null;
-  vodkaDraft: Record<string, string>;
-  vodkaLoading: boolean;
-  /** INI nastavenia ostatných portov (panel ⚙ Nastavenia hry) */
-  ini: IniSetup | null;
-  iniDraft: Record<string, string>;
-  iniLoading: boolean;
-  iniFilter: string;
-  /** zobraziť aj všetky hodnoty zo súborov */
-  iniAll: boolean;
   /** v paneli nastavení rozbalené pokročilé (technické) nastavenia */
   settingsAdvanced: boolean;
   /** rozbalený výstup hry na stránke portu */
@@ -546,9 +545,11 @@ interface State {
   /** výsledok Kontroly PC */
   pc: PcInfo | null;
   /** rozpracované spoločné nastavenia (null = ako v uložených nastaveniach) */
-  commonEdit: { values: Record<string, string>; tier: string; override: boolean; use: boolean } | null;
+  commonEdit: { values: Record<string, string>; tier: string; override: boolean } | null;
   /** výsledok posledného zápisu do buildov */
   commonResult: string[];
+  /** ktoré nastavenia launchera port prijme (id buildu -> výsledok) */
+  coverage: Record<string, { applied: GameSettingName[]; unsupported: GameSettingName[] }>;
   /** aktualizácia samotného launchera (GitHub Releases) */
   launcherUpd: LauncherUpdate | null;
 }
@@ -572,18 +573,12 @@ const state: State = {
   runs: new Map(),
   panel: '',
   vodka: null,
-  vodkaDraft: {},
-  vodkaLoading: false,
-  ini: null,
-  iniDraft: {},
-  iniLoading: false,
-  iniFilter: '',
-  iniAll: false,
   settingsAdvanced: false,
   consoleOpen: false,
   pc: null,
   commonEdit: null,
   commonResult: [],
+  coverage: {},
   launcherUpd: null,
 };
 
@@ -767,17 +762,10 @@ function launch(b: InstalledBuild): void {
 
 function startGame(b: InstalledBuild): void {
   void act(async () => {
-    // neuložené nastavenia VODKA sa pred spustením uložia
-    if (b.kind === 'vodka' && state.vodka?.buildId === b.id && Object.keys(state.vodkaDraft).length > 0) {
-      const r = await api.vodkaSave(b.id, state.vodkaDraft);
-      if (!r.ok) return r;
-      state.vodkaDraft = {};
-      state.vodka = null;
-    }
     // jedny nastavenia pre všetky porty sa zapíšu do spúšťaného buildu
-    const s = state.settings;
-    if (s?.useCommon && Object.keys(s.common).length > 0) {
-      const r = await applyCommonTo(b, s.common);
+    const values = await savedCommon();
+    if (Object.keys(values).length > 0) {
+      const r = await applyCommonTo(b, values);
       if (!r.ok) toast(`Spoločné nastavenia sa nezapísali (${r.message}) – hra sa spustí so svojimi.`, true);
     }
     return api.launch(b.id, modeOf(b));
@@ -790,7 +778,7 @@ function modeLabel(b: InstalledBuild, m: LaunchMode): string {
 
 function modeTitle(b: InstalledBuild, m: LaunchMode): string {
   if (m === 'default') return 'Spustiť cez vlastný launcher portu';
-  return b.kind === 'vodka' ? `Spustiť priamo ako Xbox ${MODE_LABELS[m]} – nastavenia z ⚙ Nastavenia hry` : `Spustiť cez ${m}.cmd`;
+  return b.kind === 'vodka' ? `Spustiť priamo ako Xbox ${MODE_LABELS[m]} – nastavenia z menu Nastavenia hry` : `Spustiť cez ${m}.cmd`;
 }
 
 // ---------- navigácia ----------
@@ -1214,8 +1202,8 @@ function onRun(e: RunEvent): void {
   }
   if (stateChanged) {
     if (!e.running && state.vodka?.buildId === e.buildId) state.vodka = null;
-    // port mohol pri ukončení prepísať svoje INI – načítajú sa znova
-    if (!e.running && state.ini?.buildId === e.buildId) state.ini = null;
+    // port mohol pri ukončení prepísať svoje INI – zistí sa znova, čo prijme
+    if (!e.running) delete state.coverage[e.buildId];
     // príprava aj hra menia cache shaderov – stav sa načíta znova
     if (!e.running) shaderInfo.delete(e.buildId);
     renderNav();
@@ -1403,7 +1391,7 @@ function renderPort(): void {
         )
       : null;
 
-  const tool = (ic: IconName, label: string, panel: 'install' | 'settings'): HTMLButtonElement => {
+  const tool = (ic: IconName, label: string, panel: 'install'): HTMLButtonElement => {
     const on = state.panel === panel;
     const t = ibutton(ic, label, `btn-tool${on ? ' on' : ''}`, () => {
       state.panel = on ? '' : panel;
@@ -1420,11 +1408,11 @@ function renderPort(): void {
   const toolbar = h(
     'div',
     { class: 'pd-tools' },
-    b ? tool('sliders', 'Nastavenia hry', 'settings') : null,
     tool('download', b ? 'Verzie' : 'Vybrať verziu', 'install'),
     b && !b.update ? ibutton('refresh', 'Skontrolovať', 'btn-tool', () => checkAll()) : null,
     czTool,
     b ? shaderChip(b) : null,
+    b ? settingsChip(b) : null,
   );
 
   const site = p.id === 'larpcity' ? 'https://git.larpcity.xyz/' : `https://github.com/${p.repo}`;
@@ -1468,8 +1456,6 @@ function renderPort(): void {
   let panel: HTMLElement | null = null;
   if (state.panel === 'install') panel = installPanel(p, channel, rels);
   else if (state.panel === 'manage' && b) panel = manageButtons(b, running);
-  else if (state.panel === 'settings' && b?.kind === 'vodka') panel = vodkaPanel(b, running);
-  else if (state.panel === 'settings' && b) panel = iniPanel(b, running);
 
   // automaticky pridaný port, ktorý launcher nevie nainštalovať (napr. vydáva len .msi)
   const why = isAuto(channel) && !b ? state.releases.unsupported[channel] : undefined;
@@ -1534,21 +1520,7 @@ let showReleaseMeta: () => void = () => undefined;
 // ---------- jednoduché nastavenia (spoločné pre všetky porty) ----------
 
 /** Nastavenia, ktoré jednoduchý režim pozná – každý port ich mapuje na svoje kľúče. */
-type SimpleName =
-  | 'fps'
-  | 'resolution'
-  | 'window'
-  | 'upscaler'
-  | 'upscaler_mode'
-  | 'motion_blur'
-  | 'draw'
-  | 'crowd'
-  | 'traffic'
-  | 'texture'
-  | 'quality_preset'
-  | 'dof'
-  | 'framegen'
-  | 'prompts';
+type SimpleName = GameSettingName;
 
 interface SimpleField {
   choices: VodkaChoice[];
@@ -1558,17 +1530,6 @@ interface SimpleField {
   set: (value: string) => void;
 }
 
-type SimpleLookup = (name: SimpleName) => SimpleField | null;
-
-interface SimplePreset {
-  id: string;
-  icon: string;
-  title: string;
-  text: string;
-  recommended?: boolean;
-  values: Partial<Record<SimpleName, readonly string[]>>;
-}
-
 function upscalerForGpu(): readonly string[] {
   const v = state.sys.gpuVendor;
   if (v === 'NVIDIA') return ['dlss', 'fsr'];
@@ -1576,95 +1537,6 @@ function upscalerForGpu(): readonly string[] {
   return ['fsr', 'xess'];
 }
 
-function simplePresets(): SimplePreset[] {
-  const up = upscalerForGpu();
-  return [
-    {
-      id: 'smooth',
-      icon: '🚀',
-      title: 'Plynulá hra',
-      text: 'Najviac FPS, obraz je o niečo menej ostrý. Pre slabšie počítače.',
-      values: {
-        upscaler: up,
-        upscaler_mode: ['performance', 'balanced'],
-        motion_blur: ['off', 'false', '0'],
-        draw: ['70%'],
-        crowd: ['65%'],
-        traffic: ['65%'],
-        texture: ['1 level down', 'medium'],
-        quality_preset: ['low', 'medium'],
-        dof: ['off'],
-      },
-    },
-    {
-      id: 'balanced',
-      icon: '⚖',
-      title: 'Vyvážené',
-      text: 'Pekný obraz aj plynulý chod. Najlepšia voľba pre väčšinu hráčov.',
-      recommended: true,
-      values: {
-        upscaler: up,
-        upscaler_mode: ['balanced', 'quality'],
-        motion_blur: ['off', 'false', '0'],
-        draw: ['default', '100%'],
-        crowd: ['default', '100%'],
-        traffic: ['default', '100%'],
-        texture: ['full', 'high'],
-        quality_preset: ['high', 'medium'],
-        dof: ['default', 'on'],
-      },
-    },
-    {
-      id: 'pretty',
-      icon: '✨',
-      title: 'Krajší obraz',
-      text: 'Najostrejší a najbohatší obraz, menej FPS. Pre silné počítače.',
-      values: {
-        upscaler: up,
-        upscaler_mode: ['quality', 'ultra quality'],
-        draw: ['100%', 'default'],
-        crowd: ['default', '100%'],
-        traffic: ['default', '100%'],
-        texture: ['full', 'ultra', 'high'],
-        quality_preset: ['ultra', 'high'],
-        dof: ['on', 'default'],
-      },
-    },
-  ];
-}
-
-/** Pre predvoľbu nájde hodnoty, ktoré daný port naozaj podporuje. */
-function resolvePreset(p: SimplePreset, get: SimpleLookup): { field: SimpleField; value: string }[] {
-  const out: { field: SimpleField; value: string }[] = [];
-  for (const [name, wanted] of Object.entries(p.values) as [SimpleName, readonly string[]][]) {
-    const field = get(name);
-    if (!field) continue;
-    for (const w of wanted) {
-      const c = field.choices.find((x) => x.value.toLowerCase() === w.toLowerCase());
-      if (c) {
-        out.push({ field, value: c.value });
-        break;
-      }
-    }
-  }
-  return out;
-}
-
-interface SimpleQuestion {
-  name: SimpleName;
-  title: string;
-  text: string;
-}
-
-const SIMPLE_QUESTIONS: readonly SimpleQuestion[] = [
-  { name: 'fps', title: 'Limit snímok (FPS)', text: '40 je plynulé a stabilné. 60 potrebuje silný počítač.' },
-  { name: 'window', title: 'Zobrazenie hry', text: 'Bez okraja = cez celú obrazovku, ale ľahko sa prepneš inam.' },
-  { name: 'resolution', title: 'Rozlíšenie', text: 'Zvyčajne rovnaké ako má tvoj monitor.' },
-  { name: 'motion_blur', title: 'Rozmazanie pri pohybe', text: 'Väčšina hráčov ho vypína – obraz je ostrejší.' },
-  { name: 'prompts', title: 'Ikony tlačidiel v hre', text: 'Podľa toho, na čom hráš.' },
-];
-
-/** krátky popis voľby na tlačidlo („Predvolené (hra)“ → „Predvolené“) */
 const shortChoice = (label: string): string => label.replace(/\s*\((hra|hry)\)$/, '');
 
 function simpleControl(f: SimpleField, running: boolean): HTMLElement {
@@ -1688,475 +1560,6 @@ function simpleControl(f: SimpleField, running: boolean): HTMLElement {
   sel.addEventListener('change', () => f.set(sel.value));
   return sel;
 }
-
-interface SettingsShell {
-  get: SimpleLookup;
-  dirty: number;
-  running: boolean;
-  save: () => void;
-  discard: () => void;
-  /** upozornenia nad jednoduchým režimom */
-  notes: Child[];
-  /** stav pod jednoduchým režimom (napr. runtime VODKA) */
-  status: Child;
-  /** obsah po rozbalení „Pokročilé nastavenia“ */
-  advanced: () => Child[];
-  /** počet pokročilých nastavení na tlačidle */
-  advancedCount: number;
-}
-
-/** Spoločný vzhľad panela: predvoľby → základné otázky → pokročilé (skryté) → lišta Uložiť. */
-function settingsPanel(s: SettingsShell): HTMLDivElement {
-  const presets = simplePresets()
-    .map((p) => ({ p, vals: resolvePreset(p, s.get) }))
-    .filter((x) => x.vals.length > 0);
-  const presetCards = presets.map(({ p, vals }) => {
-    const active = vals.every((v) => v.field.cur === v.value);
-    const card = h(
-      'button',
-      { class: `st-preset${active ? ' on' : ''}` },
-      h('span', { class: 'st-preset-ico' }, p.icon),
-      h('b', {}, p.title, p.recommended ? h('em', {}, 'odporúčané') : null),
-      h('small', {}, p.text),
-      active ? h('span', { class: 'st-preset-check' }, '✓ vybrané') : null,
-    );
-    card.disabled = s.running;
-    card.addEventListener('click', () => {
-      for (const v of vals) v.field.set(v.value);
-    });
-    return card;
-  });
-
-  const questions = SIMPLE_QUESTIONS.map((q) => ({ q, f: s.get(q.name) }))
-    .filter((x): x is { q: SimpleQuestion; f: SimpleField } => x.f !== null && x.f.choices.length > 1)
-    .map(({ q, f }) =>
-      h(
-        'div',
-        { class: `st-q${f.changed ? ' changed' : ''}` },
-        h('div', { class: 'st-q-text' }, h('b', {}, q.title), h('small', {}, q.text)),
-        simpleControl(f, s.running),
-      ),
-    );
-
-  const adv = state.settingsAdvanced;
-  return h(
-    'div',
-    { class: 'panel pd-panel vk-panel st-panel' },
-    h(
-      'div',
-      { class: 'st-head' },
-      h('b', {}, '⚙  Nastavenia hry'),
-      h('small', { class: 'muted' }, 'Vyber si, ako chceš hrať. Nastavenie sa prejaví pri ďalšom spustení hry.'),
-    ),
-    s.running ? note('warn', 'Hra práve beží – nastavenia zmeníš po jej zastavení (alebo v hre klávesou F10).') : null,
-    state.settings?.useCommon
-      ? h(
-          'div',
-          { class: 'note n-info common-note' },
-          h('span', {}, 'Tento build preberá spoločné nastavenia pre všetky porty – pred spustením hry prepíšu zmeny urobené tu.'),
-          button('Otvoriť', 'btn-ghost btn-small', () => showPage('common')),
-        )
-      : null,
-    ...s.notes,
-    presetCards.length > 0 ? h('div', { class: 'st-step' }, h('span', { class: 'st-num' }, '1'), 'Ako chceš hrať?') : null,
-    presetCards.length > 0 ? h('div', { class: 'st-presets' }, ...presetCards) : null,
-    questions.length > 0 ? h('div', { class: 'st-step' }, h('span', { class: 'st-num' }, presetCards.length > 0 ? '2' : '1'), 'Základné nastavenia') : null,
-    questions.length > 0 ? h('div', { class: 'st-questions' }, ...questions) : null,
-    s.status,
-    h(
-      'div',
-      { class: 'st-adv-row' },
-      button(
-        `${adv ? '▴' : '▾'}  Pokročilé nastavenia${s.advancedCount > 0 ? ` (${s.advancedCount})` : ''}`,
-        `btn-ghost btn-small${adv ? ' on' : ''}`,
-        () => {
-          state.settingsAdvanced = !state.settingsAdvanced;
-          renderPort();
-        },
-      ),
-      h('small', { class: 'muted' }, 'Pre skúsených – bežný hráč ich meniť nemusí.'),
-    ),
-    ...(adv ? s.advanced() : []),
-    s.dirty > 0
-      ? h(
-          'div',
-          { class: 'st-savebar' },
-          h('span', {}, `Máš ${s.dirty} ${s.dirty === 1 ? 'neuloženú zmenu' : s.dirty < 5 ? 'neuložené zmeny' : 'neuložených zmien'}`),
-          button('Zrušiť', 'btn-ghost btn-small', s.discard),
-          button('💾  Uložiť', 'btn-accent', s.save, s.running),
-        )
-      : null,
-  );
-}
-
-// ---------- nastavenia VODKA (namiesto ich launchera) ----------
-
-const VODKA_GROUPS: ReadonlyArray<readonly [VodkaGroup, string]> = [
-  ['performance', 'Výkon'],
-  ['display', 'Zobrazenie'],
-  ['image', 'Obraz'],
-  ['controller', 'Ovládač'],
-  ['advanced', 'Pokročilé'],
-];
-
-function loadVodka(b: InstalledBuild): void {
-  if (state.vodkaLoading) return;
-  state.vodkaLoading = true;
-  void api
-    .vodkaSetup(b.id)
-    .then((v) => {
-      if (state.vodka?.buildId !== v?.buildId) state.vodkaDraft = {};
-      state.vodka = v;
-    })
-    .catch((e: unknown) => toast(e instanceof Error ? e.message : String(e), true))
-    .finally(() => {
-      state.vodkaLoading = false;
-      if (state.panel === 'settings' && state.page.startsWith('port:')) renderPort();
-    });
-}
-
-function saveVodka(b: InstalledBuild): void {
-  const values = { ...state.vodkaDraft };
-  void act(async () => {
-    const r = await api.vodkaSave(b.id, values);
-    if (r.ok) {
-      state.vodkaDraft = {};
-      state.vodka = null;
-      prepModes.delete(b.id);
-    }
-    return r;
-  }, false).then(() => renderPort());
-}
-
-function vodkaRuntimes(b: InstalledBuild, components: string[]): void {
-  void act(() => api.vodkaRuntimes(b.id, components), false);
-}
-
-function vodkaPanel(b: InstalledBuild, running: boolean): HTMLDivElement {
-  const v = state.vodka;
-  if (!v || v.buildId !== b.id) {
-    loadVodka(b);
-    return h('div', { class: 'panel pd-panel' }, h('span', { class: 'muted' }, 'Načítavam nastavenia…'));
-  }
-  const val = (k: string): string => state.vodkaDraft[k] ?? v.values[k] ?? '';
-  const dirty = Object.keys(state.vodkaDraft).length;
-  const groups = VODKA_GROUPS.map(([g, title]) =>
-    h(
-      'div',
-      { class: 'vk-group' },
-      h('h4', {}, title),
-      ...v.defs
-        .filter((d) => d.group === g)
-        .map((d) => {
-          const key = `${d.source}:${d.key}`;
-          const cur = val(key);
-          const sel = h('select', { class: 'select select-small' }, ...d.choices.map((c) => h('option', { value: c.value }, c.label)));
-          if (!d.choices.some((c) => c.value === cur)) sel.append(h('option', { value: cur }, cur));
-          sel.value = cur;
-          sel.addEventListener('change', () => {
-            if (sel.value === v.values[key]) delete state.vodkaDraft[key];
-            else state.vodkaDraft[key] = sel.value;
-            renderPort();
-          });
-          return h(
-            'label',
-            { class: `vk-row${key in state.vodkaDraft ? ' changed' : ''}`, title: d.help },
-            h('span', { class: 'vk-label' }, d.label, h('small', {}, d.help)),
-            sel,
-          );
-        }),
-    ),
-  );
-  const missing = v.runtimes.filter((r) => r.recommended && !r.installed && r.component !== '');
-  const runtimes = h(
-    'div',
-    { class: 'vk-group vk-rt' },
-    h('h4', {}, 'Runtime'),
-    h('small', { class: 'muted' }, 'Sťahujú sa z oficiálnych zdrojov skriptom portu, ktorý overí SHA-256. Chýbajúce odporúčané sa stiahnu aj samy pred prvou hrou.'),
-    ...v.runtimes.map((r) =>
-      h(
-        'div',
-        { class: 'vk-rt-row' },
-        badge(r.installed ? 'OK' : r.recommended ? 'chýba' : 'voliteľné', r.installed ? 'b-ok' : r.recommended ? 'b-warn' : 'b-muted'),
-        h('span', {}, r.label),
-        !r.installed && r.component !== '' ? button('Stiahnuť', 'btn-ghost btn-small', () => vodkaRuntimes(b, [r.component]), running) : null,
-      ),
-    ),
-    h(
-      'div',
-      { class: 'btn-row' },
-      missing.length > 0
-        ? button(`Stiahnuť odporúčané (${missing.length})`, 'btn-accent btn-small', () => vodkaRuntimes(b, missing.map((r) => r.component)), running)
-        : null,
-      button('⚙  Pripraviť shadery vopred', 'btn-ghost btn-small', () => act(() => api.vodkaShaders(b.id), false), running),
-    ),
-  );
-  const get: SimpleLookup = (name) => {
-    const key = VODKA_SIMPLE[name];
-    const d = key ? v.defs.find((x) => `${x.source}:${x.key}` === key) : undefined;
-    if (!key || !d) return null;
-    return {
-      choices: d.choices,
-      cur: val(key),
-      changed: key in state.vodkaDraft,
-      set: (value) => {
-        if (value === (v.values[key] ?? '')) delete state.vodkaDraft[key];
-        else state.vodkaDraft[key] = value;
-        renderPort();
-      },
-    };
-  };
-  const status =
-    missing.length > 0
-      ? h(
-          'div',
-          { class: 'st-status st-warn' },
-          h(
-            'span',
-            {},
-            `⬇  Hre ${missing.length === 1 ? 'chýba 1 súčasť – stiahne sa sama' : `${missing.length < 5 ? 'chýbajú' : 'chýba'} ${missing.length} ${missing.length < 5 ? 'súčasti' : 'súčastí'} – stiahnu sa samé`} pri prvom kliknutí na Hrať.`,
-          ),
-          button('Stiahnuť teraz', 'btn-ghost btn-small', () => vodkaRuntimes(b, missing.map((r) => r.component)), running),
-        )
-      : h('div', { class: 'st-status st-ok' }, h('span', {}, '✓  Všetko potrebné na spustenie je pripravené.'));
-  return settingsPanel({
-    get,
-    dirty,
-    running,
-    save: () => saveVodka(b),
-    discard: () => {
-      state.vodkaDraft = {};
-      renderPort();
-    },
-    notes: [v.problem ? note('warn', v.problem) : null],
-    status,
-    advancedCount: v.defs.length,
-    advanced: () => [
-      h('small', { class: 'muted st-adv-note' }, 'Všetko, čo nastavuje launcher VODKA. Grafika sa dá meniť aj v hre klávesou F10.'),
-      h('div', { class: 'vk-grid' }, ...groups, runtimes),
-      h('div', { class: 'vk-paths muted small' }, `Uloženia a nastavenia: ${v.dataDir}  ·  Cache shaderov: ${v.cacheDir}  ·  Konfigurácia: ${v.configFile}`),
-    ],
-  });
-}
-
-// ---------- nastavenia ostatných portov (ich INI súbory) ----------
-
-const BOOL_PAIRS: ReadonlyArray<readonly [string, string]> = [
-  ['true', 'false'],
-  ['on', 'off'],
-  ['yes', 'no'],
-  ['enabled', 'disabled'],
-];
-
-/** Pre hodnoty typu true/false vráti obe možnosti v pôvodnom zápise (True/FALSE…). */
-function boolChoices(value: string): [string, string] | null {
-  const low = value.toLowerCase();
-  for (const [on, off] of BOOL_PAIRS) {
-    if (low !== on && low !== off) continue;
-    const upper = value === value.toUpperCase();
-    const cap = value[0] === value[0]?.toUpperCase();
-    const fmt = (s: string): string => (upper ? s.toUpperCase() : cap ? s[0]?.toUpperCase() + s.slice(1) : s);
-    return [fmt(on), fmt(off)];
-  }
-  return null;
-}
-
-function loadIni(b: InstalledBuild): void {
-  if (state.iniLoading) return;
-  state.iniLoading = true;
-  void api
-    .iniSetup(b.id)
-    .then((v) => {
-      if (state.ini?.buildId !== v?.buildId) state.iniDraft = {};
-      state.ini = v;
-    })
-    .catch((e: unknown) => toast(e instanceof Error ? e.message : String(e), true))
-    .finally(() => {
-      state.iniLoading = false;
-      if (state.panel === 'settings' && state.page.startsWith('port:')) renderPort();
-    });
-}
-
-function iniControl(e: IniEntry, cur: string, running: boolean, set: (val: string) => void): HTMLElement {
-  if (e.choices.length > 0) {
-    const sel = h('select', { class: 'select select-small' }, ...e.choices.map((c) => h('option', { value: c.value }, c.label)));
-    if (!e.choices.some((c) => c.value === cur)) sel.append(h('option', { value: cur }, cur));
-    sel.value = cur;
-    sel.disabled = running;
-    sel.addEventListener('change', () => set(sel.value));
-    return sel;
-  }
-  const pair = boolChoices(e.value);
-  if (pair) {
-    const sel = h('select', { class: 'select select-small' }, h('option', { value: pair[0] }, 'Zapnuté'), h('option', { value: pair[1] }, 'Vypnuté'));
-    if (cur !== pair[0] && cur !== pair[1]) sel.append(h('option', { value: cur }, cur));
-    sel.value = cur;
-    sel.disabled = running;
-    sel.addEventListener('change', () => set(sel.value));
-    return sel;
-  }
-  const inp = h('input', { class: 'input input-small', value: cur, spellcheck: 'false' });
-  inp.disabled = running;
-  inp.addEventListener('change', () => set(inp.value));
-  return inp;
-}
-
-function iniPanel(b: InstalledBuild, running: boolean): HTMLDivElement {
-  const v = state.ini;
-  if (!v || v.buildId !== b.id) {
-    loadIni(b);
-    return h('div', { class: 'panel pd-panel' }, h('span', { class: 'muted' }, 'Načítavam nastavenia…'));
-  }
-  const dirty = Object.keys(state.iniDraft).length;
-  const rows: { el: HTMLElement; text: string }[] = [];
-  const row = (e: IniEntry, all: boolean): HTMLElement => {
-    const key = `${e.file}\n${e.section}\n${e.key}`;
-    const cur = state.iniDraft[key] ?? e.value;
-    const set = (val: string): void => {
-      if (val === e.value) delete state.iniDraft[key];
-      else state.iniDraft[key] = val;
-      renderPort();
-    };
-    const sub = all ? (e.label !== e.key ? e.label : e.help) : e.hint || e.help;
-    const el = h(
-      'label',
-      { class: `vk-row${key in state.iniDraft ? ' changed' : ''}`, title: [e.hint, e.help, `${e.file} · ${e.key}`].filter((x) => x !== '').join('\n\n') },
-      h('span', { class: 'vk-label' }, all ? e.key : e.label, sub ? h('small', {}, `${e.restart ? '⟳ ' : ''}${sub}`) : null),
-      iniControl(e, cur, running, set),
-    );
-    rows.push({ el, text: `${e.key} ${e.label} ${e.hint} ${e.section} ${e.help}`.toLowerCase() });
-    return el;
-  };
-
-  // hlavné nastavenia v rovnakých skupinách ako pri VODKA
-  const seen = new Set<string>();
-  const main = VODKA_GROUPS.map(([g, title]) => {
-    const items = v.entries.filter((e) => e.group === g && !seen.has(`${e.file}\n${e.key}`));
-    for (const e of items) seen.add(`${e.file}\n${e.key}`);
-    return items.length > 0 ? h('div', { class: 'vk-group' }, h('h4', {}, title), ...items.map((e) => row(e, false))) : null;
-  }).filter((x): x is HTMLDivElement => x !== null);
-
-  // všetky hodnoty zo súborov (pokročilé)
-  const searching = state.iniFilter.trim() !== '';
-  const showAll = state.iniAll || searching;
-  const allGroups = showAll
-    ? v.files.map((file) => {
-        const entries = v.entries.filter((e) => e.file === file);
-        let lastSection: string | null = null;
-        const children: HTMLElement[] = [];
-        for (const e of entries) {
-          if (e.section !== lastSection) {
-            lastSection = e.section;
-            if (e.section) children.push(h('div', { class: 'ini-sec' }, `[${e.section}]`));
-          }
-          children.push(row(e, true));
-        }
-        const created = v.created.includes(file);
-        return h(
-          'div',
-          { class: 'vk-group ini-file' },
-          h('h4', {}, file, created ? h('small', { class: 'muted' }, ' · vytvorí sa pri uložení') : null),
-          ...(children.length > 0 ? children : [h('small', { class: 'muted' }, 'Súbor nemá žiadne hodnoty.')]),
-        );
-      })
-    : [];
-
-  // filter bez prekreslenia (pole hľadania nestratí kurzor)
-  const applyFilter = (): void => {
-    const q = state.iniFilter.trim().toLowerCase();
-    for (const r of rows) r.el.hidden = q !== '' && !r.text.includes(q);
-  };
-  const search = h('input', { class: 'input input-small ini-search', placeholder: 'Hľadať nastavenie…', value: state.iniFilter });
-  search.addEventListener('input', () => {
-    const before = state.iniFilter.trim() !== '';
-    state.iniFilter = search.value;
-    // pri hľadaní sa zobrazia aj všetky hodnoty zo súborov – prekresliť a vrátiť kurzor
-    if (before !== (state.iniFilter.trim() !== '') && !state.iniAll) {
-      renderPort();
-      const again = document.querySelector<HTMLInputElement>('.ini-search');
-      again?.focus();
-      again?.setSelectionRange(again.value.length, again.value.length);
-      return;
-    }
-    applyFilter();
-  });
-  applyFilter();
-  const save = (): void => {
-    const values = { ...state.iniDraft };
-    void act(async () => {
-      const r = await api.iniSave(b.id, values);
-      if (r.ok) {
-        state.iniDraft = {};
-        state.ini = null;
-      }
-      return r;
-    }, false).then(() => renderPort());
-  };
-  const fieldOf = (e: IniEntry): SimpleField => {
-    const key = `${e.file}\n${e.section}\n${e.key}`;
-    const pair = e.choices.length === 0 ? boolChoices(e.value) : null;
-    return {
-      choices: pair ? [{ value: pair[0], label: 'Zapnuté' }, { value: pair[1], label: 'Vypnuté' }] : e.choices,
-      cur: state.iniDraft[key] ?? e.value,
-      changed: key in state.iniDraft,
-      set: (value) => {
-        if (value === e.value) delete state.iniDraft[key];
-        else state.iniDraft[key] = value;
-        renderPort();
-      },
-    };
-  };
-  const get: SimpleLookup = (name) => {
-    const found = (INI_SIMPLE[name] ?? [])
-      .map(([file, key]) => v.entries.find((e) => e.key === key && file.test(e.file)))
-      .filter((e): e is IniEntry => e !== undefined);
-    // limit FPS zo spúšťača má prednosť – ak je „Predvolené“, rozhoduje menu F10 (settings.ini)
-    const first = found[0];
-    const e = name === 'fps' && first && found.length > 1 && first.value === 'default' && !(`${first.file}\n${first.section}\n${first.key}` in state.iniDraft) ? found[1] : first;
-    return e ? fieldOf(e) : null;
-  };
-  return settingsPanel({
-    get,
-    dirty,
-    running,
-    save,
-    discard: () => {
-      state.iniDraft = {};
-      renderPort();
-    },
-    notes: [v.note ? note(v.created.length > 0 ? 'info' : 'warn', v.note) : null],
-    status: null,
-    advancedCount: v.entries.length,
-    advanced: () => [
-      h(
-        'div',
-        { class: 'st-adv-head' },
-        h('small', { class: 'muted' }, 'Tie isté nastavenia ako v launcheri portu a v menu F10. ⟳ = platí od ďalšieho spustenia hry.'),
-        search,
-      ),
-      main.length > 0 ? h('div', { class: 'vk-grid' }, ...main) : null,
-      h(
-        'div',
-        { class: 'btn-row ini-all-row' },
-        button(
-          `${showAll ? '▴' : '▾'}  Všetky hodnoty zo súborov (${v.entries.length})`,
-          `btn-ghost btn-small${showAll ? ' on' : ''}`,
-          () => {
-            state.iniAll = !state.iniAll;
-            renderPort();
-          },
-          searching,
-        ),
-        h('small', { class: 'muted' }, 'Kvalita tieňov, textúr, dohľady a ďalšie hodnoty portu.'),
-      ),
-      showAll ? h('div', { class: 'vk-grid' }, ...allGroups) : null,
-      h('div', { class: 'vk-paths muted small' }, `Súbory: ${v.files.join('  ·  ') || '—'}`),
-    ],
-  });
-}
-
-const OPTIONS_FILE = /(^|[\\/])options\.ini$/i;
-const SETTINGS_FILE = /(^|[\\/])settings\.ini$/i;
 
 function installPanel(p: PortDef, channel: ChannelId, rels: RemoteRelease[]): HTMLDivElement {
   const variantSel = h('select', { class: 'select' }, ...p.channels.map((c) => h('option', { value: c }, variantLabel(c))));
@@ -2914,61 +2317,6 @@ function navIcons(): void {
 
 // ---------- spoločné nastavenia pre všetky porty ----------
 
-/** jednoduché nastavenia -> kľúč VODKA (`launch:` = launcher-config.json, `picture:` = settings.ini) */
-const VODKA_SIMPLE: Partial<Record<SimpleName, string>> = {
-  fps: 'picture:frame_rate',
-  resolution: 'launch:resolution',
-  window: 'picture:display_mode',
-  upscaler: 'picture:upscaler',
-  upscaler_mode: 'picture:upscaler_mode',
-  framegen: 'picture:frame_generation',
-  motion_blur: 'picture:motion_blur',
-  draw: 'picture:draw_scale',
-  crowd: 'picture:crowd_density',
-  traffic: 'picture:traffic_density',
-  texture: 'picture:texture_detail',
-  dof: 'picture:depth_of_field',
-};
-
-/** jednoduché nastavenia -> [súbor, kľúč] v INI portoch v poradí podľa priority */
-const INI_SIMPLE: Partial<Record<SimpleName, ReadonlyArray<readonly [RegExp, string]>>> = {
-  fps: [[OPTIONS_FILE, 'frame_rate'], [SETTINGS_FILE, 'frame_rate']],
-  resolution: [[SETTINGS_FILE, 'resolution']],
-  window: [[SETTINGS_FILE, 'display_mode']],
-  upscaler: [[SETTINGS_FILE, 'upscaler']],
-  upscaler_mode: [[SETTINGS_FILE, 'upscaler_mode']],
-  framegen: [[SETTINGS_FILE, 'frame_generation']],
-  motion_blur: [[SETTINGS_FILE, 'motion_blur']],
-  texture: [[SETTINGS_FILE, 'texture_quality'], [SETTINGS_FILE, 'texture_detail']],
-  quality_preset: [[SETTINGS_FILE, 'graphics_quality_preset']],
-  prompts: [[OPTIONS_FILE, 'prompts']],
-};
-
-/** Ako sa spoločná hodnota volá v rôznych portoch (prvá zhoda vyhráva). */
-const COMMON_ALIASES: Readonly<Record<string, readonly string[]>> = {
-  on: ['on', 'true', '1', 'enabled', 'yes'],
-  off: ['off', 'false', '0', 'disabled', 'no'],
-  full: ['full', 'ultra', 'high'],
-  '1 level down': ['1 level down', 'medium', 'high'],
-  '2 levels down': ['2 levels down', 'low', 'medium'],
-  '2x': ['2x', 'on', 'true', '1'],
-  'ultra quality': ['ultra quality', 'quality'],
-  ultra: ['ultra', 'high'],
-  playstation: ['playstation', 'ps', 'ps5'],
-  // port bez XeSS / DLSS (napr. larp-amd) dostane FSR
-  xess: ['xess', 'fsr'],
-  dlss: ['dlss', 'fsr'],
-};
-
-function pickChoice(choices: readonly VodkaChoice[], want: string): string | null {
-  const alts = COMMON_ALIASES[want.toLowerCase()] ?? [want];
-  for (const a of alts) {
-    const c = choices.find((x) => x.value.toLowerCase() === a.toLowerCase());
-    if (c) return c.value;
-  }
-  return null;
-}
-
 type CommonName = SimpleName | 'console';
 
 interface CommonField {
@@ -3042,69 +2390,131 @@ function recommendedTier(): Tier | null {
   return ok[ok.length - 1] ?? null;
 }
 
-/** Zapíše spoločné nastavenia do jedného buildu. Vracia počet zmien alebo chybu. */
-async function applyCommonTo(b: InstalledBuild, values: Readonly<Record<string, string>>): Promise<ActionResult & { changed: number }> {
+/** Nastavenia buildu ako sloty pre univerzálny prevod (VODKA panel alebo všetky INI súbory portu). */
+async function slotsOf(b: InstalledBuild): Promise<{ slots: Slot[]; save: (changes: Record<string, string>) => Promise<ActionResult> } | null> {
+  if (b.kind === 'vodka') {
+    const v = await api.vodkaSetup(b.id);
+    if (!v) return null;
+    return {
+      slots: v.defs.map((d) => {
+        const id = `${d.source}:${d.key}`;
+        return { id, key: d.key, section: d.source, value: v.values[id] ?? '', choices: d.choices };
+      }),
+      save: (c) => api.vodkaSave(b.id, c),
+    };
+  }
+  if (!b.hasIni) return { slots: [], save: () => Promise.resolve({ ok: true, message: '' }) };
+  const s = await api.iniSetup(b.id);
+  if (!s) return null;
+  return {
+    slots: s.entries.map((e) => ({ id: `${e.file}\n${e.section}\n${e.key}`, key: e.key, section: `${e.file}\n${e.section}`, value: e.value, choices: e.choices })),
+    save: (c) => api.iniSave(b.id, c),
+  };
+}
+
+/** Kvalita „Automaticky“: stupeň podľa VRAM/RAM + upscaler podľa výrobcu karty. Nový hráč ju má predvolene. */
+function isAutoTier(tier: string, common: Readonly<Record<string, string>>): boolean {
+  return tier === 'auto' || (tier === '' && Object.keys(common).length === 0);
+}
+
+/** nastavenia, ktoré určuje stupeň kvality (pri „Automaticky“ ich vyberá launcher) */
+const TIER_KEYS: readonly CommonName[] = ['console', 'upscaler', 'upscaler_mode', 'texture', 'draw', 'crowd', 'traffic', 'quality_preset', 'framegen'];
+
+function autoValues(): Record<string, string> {
+  const out: Record<string, string> = {};
+  const rec = recommendedTier();
+  if (rec) for (const [k, v] of Object.entries(rec.values)) if (v) out[k] = v;
+  out['upscaler'] = upscalerForGpu()[0] ?? 'fsr';
+  return out;
+}
+
+/** Hodnoty, ktoré sa zapíšu do portov (pri „Automaticky“ doplnené podľa hardvéru; ručná voľba má prednosť). */
+function effectiveCommon(tier: string, common: Readonly<Record<string, string>>): Record<string, string> {
+  return isAutoTier(tier, common) ? { ...autoValues(), ...common } : { ...common };
+}
+
+async function savedCommon(): Promise<Record<string, string>> {
+  const s = state.settings;
+  if (!s) return {};
+  if (isAutoTier(s.commonTier, s.common) && !state.pc) await loadPc();
+  return effectiveCommon(s.commonTier, s.common);
+}
+
+/**
+ * Zapíše nastavenia launchera do jedného buildu. Launcher sám nájde, kde ich port má (shared/gamemap.ts).
+ * `dry` = len zistí, ktoré nastavenia port podporuje (pre štítok na stránke portu).
+ */
+async function applyCommonTo(b: InstalledBuild, values: Readonly<Record<string, string>>, dry = false): Promise<ActionResult & { changed: number }> {
   let changed = 0;
   const con = values['console'];
-  if (con && isLaunchMode(con) && b.modes.includes(con) && modeOf(b) !== con) {
+  if (!dry && con && isLaunchMode(con) && b.modes.includes(con) && modeOf(b) !== con) {
     localStorage.setItem(`mode:${b.id}`, con);
     changed++;
   }
-  const want = (n: SimpleName): string => values[n] ?? '';
-  if (b.kind === 'vodka') {
-    const v = await api.vodkaSetup(b.id);
-    if (!v) return { ok: false, message: 'nastavenia sa nenačítali', changed };
-    const changes: Record<string, string> = {};
-    for (const [name, key] of Object.entries(VODKA_SIMPLE) as [SimpleName, string][]) {
-      const w = want(name);
-      const def = v.defs.find((d) => `${d.source}:${d.key}` === key);
-      if (!w || !def) continue;
-      const val = pickChoice(def.choices, w);
-      if (val !== null && val !== (v.values[key] ?? '')) changes[key] = val;
-    }
-    if (Object.keys(changes).length > 0) {
-      const r = await api.vodkaSave(b.id, changes);
-      if (!r.ok) return { ...r, changed };
-      changed += Object.keys(changes).length;
-    }
-  } else if (b.hasIni) {
-    const s = await api.iniSetup(b.id);
-    if (!s) return { ok: false, message: 'nastavenia sa nenačítali', changed };
-    const changes: Record<string, string> = {};
-    for (const [name, list] of Object.entries(INI_SIMPLE) as [SimpleName, ReadonlyArray<readonly [RegExp, string]>][]) {
-      const w = want(name);
-      if (!w) continue;
-      const found = list.map(([file, key]) => s.entries.find((e) => e.key === key && file.test(e.file))).filter((e): e is IniEntry => e !== undefined);
-      // limit FPS je v dvoch súboroch (spúšťač aj menu F10) – zapíše sa do oboch
-      for (const e of name === 'fps' ? found : found.slice(0, 1)) {
-        const pair = e.choices.length === 0 ? boolChoices(e.value) : null;
-        const choices = pair ? [cc(pair[0], 'on'), cc(pair[1], 'off')] : e.choices;
-        let val = pickChoice(choices, pair ? (COMMON_ALIASES['on']?.includes(w) ? pair[0] : COMMON_ALIASES['off']?.includes(w) ? pair[1] : w) : w);
-        if (val === null && choices.length === 0 && (name === 'fps' || name === 'resolution')) val = w;
-        if (val !== null && val !== e.value) changes[`${e.file}\n${e.section}\n${e.key}`] = val;
-      }
-    }
-    if (Object.keys(changes).length > 0) {
-      const r = await api.iniSave(b.id, changes);
-      if (!r.ok) return { ...r, changed };
-      changed += Object.keys(changes).length;
-    }
-  }
-  if (state.vodka?.buildId === b.id) {
-    state.vodka = null;
-    state.vodkaDraft = {};
-  }
-  if (state.ini?.buildId === b.id) {
-    state.ini = null;
-    state.iniDraft = {};
+  const src = await slotsOf(b);
+  if (!src) return { ok: false, message: 'nastavenia sa nenačítali', changed };
+  const plan = mapSettings(src.slots, values);
+  state.coverage[b.id] = { applied: plan.applied, unsupported: plan.unsupported };
+  const n = Object.keys(plan.changes).length;
+  if (!dry && n > 0) {
+    const r = await src.save(plan.changes);
+    if (!r.ok) return { ...r, changed };
+    changed += n;
+    if (b.kind === 'vodka') prepModes.delete(b.id);
   }
   return { ok: true, message: changed > 0 ? `${changed} zmien` : 'bez zmeny', changed };
+}
+
+const coverageLoading = new Set<string>();
+
+function loadCoverage(b: InstalledBuild): void {
+  if (coverageLoading.has(b.id)) return;
+  coverageLoading.add(b.id);
+  void savedCommon()
+    .then((values) => applyCommonTo(b, values, true))
+    .catch(() => undefined)
+    .finally(() => {
+      coverageLoading.delete(b.id);
+      if (!state.coverage[b.id]) state.coverage[b.id] = { applied: [], unsupported: [] };
+      if (state.page === `port:${portOf(b.channel).id}`) renderPort();
+    });
+}
+
+function settingTitle(n: GameSettingName): string {
+  return commonFields().find((f) => f.name === n)?.title ?? EXTRA_TITLES[n] ?? n;
+}
+
+const EXTRA_TITLES: Partial<Record<GameSettingName, string>> = {
+  crowd: 'Hustota chodcov',
+  traffic: 'Hustota premávky',
+  quality_preset: 'Predvoľba kvality',
+  dof: 'Hĺbka ostrosti',
+};
+
+/** Štítok na stránke portu: koľko nastavení launchera port prijme. Klik otvorí Nastavenia hry. */
+function settingsChip(b: InstalledBuild): HTMLElement {
+  const c = state.coverage[b.id];
+  if (!c) loadCoverage(b);
+  const total = c ? c.applied.length + c.unsupported.length : 0;
+  const lines = c
+    ? [
+        c.applied.length > 0 ? `Launcher pred spustením nastaví: ${c.applied.map(settingTitle).join(', ')}.` : 'Tento port nemá žiadne nastavenie, ktoré launcher pozná.',
+        c.unsupported.length > 0 ? `Tento port nemá: ${c.unsupported.map(settingTitle).join(', ')}.` : '',
+      ]
+    : [];
+  const title = [...lines.filter(Boolean), 'Nastavenia sú spoločné pre všetky porty – klikni pre zmenu.'].join('\n');
+  const cls = !c || total === 0 ? '' : c.applied.length === 0 ? 'warn' : 'ok';
+  const chip = h('button', { class: `pd-chip pd-chip-btn ${cls}`, title }, icon('sliders'), c && total > 0 ? `Nastavenia hry ${c.applied.length}/${total}` : 'Nastavenia hry');
+  chip.addEventListener('click', () => showPage('common'));
+  return chip;
 }
 
 function commonEdit(): NonNullable<State['commonEdit']> {
   if (!state.commonEdit) {
     const s = state.settings;
-    state.commonEdit = { values: { ...(s?.common ?? {}) }, tier: s?.commonTier ?? '', override: s?.tierOverride ?? false, use: s?.useCommon ?? false };
+    const common = s?.common ?? {};
+    const tier = s?.commonTier ?? '';
+    state.commonEdit = { values: { ...common }, tier: isAutoTier(tier, common) ? 'auto' : tier, override: s?.tierOverride ?? false };
   }
   return state.commonEdit;
 }
@@ -3113,22 +2523,25 @@ function commonDirty(): boolean {
   const e = state.commonEdit;
   const s = state.settings;
   if (!e || !s) return false;
-  return JSON.stringify(e.values) !== JSON.stringify(s.common) || e.tier !== s.commonTier || e.override !== s.tierOverride || e.use !== s.useCommon;
+  const tier = isAutoTier(s.commonTier, s.common) ? 'auto' : s.commonTier;
+  return JSON.stringify(e.values) !== JSON.stringify(s.common) || e.tier !== tier || e.override !== s.tierOverride;
 }
 
 async function saveCommon(applyAll: boolean): Promise<void> {
   const s = state.settings;
   const e = state.commonEdit;
   if (!s || !e) return;
-  state.settings = await api.saveSettings({ ...s, common: { ...e.values }, commonTier: e.tier, tierOverride: e.override, useCommon: e.use });
+  state.settings = await api.saveSettings({ ...s, common: { ...e.values }, commonTier: e.tier, tierOverride: e.override, useCommon: true });
   state.commonEdit = null;
+  state.coverage = {};
   if (!applyAll) {
-    toast(e.use ? 'Uložené. Zapíšu sa do každého buildu pred spustením hry.' : 'Spoločné nastavenia uložené.');
+    toast('Uložené. Launcher ich zapíše do portu pred každým spustením hry.');
     renderCommon();
     renderBottomBar();
     return;
   }
   const results: string[] = [];
+  const values = await savedCommon();
   await act(async () => {
     let fails = 0;
     for (const b of state.builds) {
@@ -3137,9 +2550,10 @@ async function saveCommon(applyAll: boolean): Promise<void> {
         continue;
       }
       try {
-        const r = await applyCommonTo(b, state.settings?.common ?? {});
+        const r = await applyCommonTo(b, values);
         if (!r.ok) fails++;
-        results.push(`${b.name}: ${r.ok ? r.message : `chyba – ${r.message}`}`);
+        const miss = state.coverage[b.id]?.unsupported ?? [];
+        results.push(`${b.name}: ${r.ok ? r.message : `chyba – ${r.message}`}${r.ok && miss.length > 0 ? ` · port nemá: ${miss.map(settingTitle).join(', ')}` : ''}`);
       } catch (err) {
         fails++;
         results.push(`${b.name}: chyba – ${err instanceof Error ? err.message : String(err)}`);
@@ -3181,11 +2595,28 @@ function renderCommon(): void {
     });
     return card;
   });
+  const autoOn = e.tier === 'auto';
+  const autoCard = h(
+    'button',
+    { class: `tier${autoOn ? ' on' : ''}` },
+    h('div', { class: 'tier-top' }, h('b', {}, 'Automaticky'), autoOn ? badge('Aktívna', 'b-pc-warn') : badge('Odporúčaná', 'b-pc-ok')),
+    h('small', { class: 'req' }, rec ? `Podľa tvojej karty: ${rec.title}` : 'Podľa tvojej karty'),
+    h('small', {}, 'Launcher vyberie kvalitu podľa VRAM a RAM a pri každom porte použije to, čo port vie.'),
+  );
+  autoCard.addEventListener('click', () => {
+    e.tier = 'auto';
+    for (const k of TIER_KEYS) delete e.values[k];
+    renderCommon();
+  });
+  tierCards.unshift(autoCard);
+  const auto = autoOn ? autoValues() : {};
 
   const questions = commonFields().map((f) => {
     const cur = e.values[f.name] ?? '';
+    const autoVal = auto[f.name];
+    const autoLabel = autoVal ? f.choices.find((c) => c.value === autoVal)?.label : undefined;
     const field: SimpleField = {
-      choices: f.choices,
+      choices: autoLabel ? f.choices.map((c) => (c.value === '' ? cc('', `Automaticky (${autoLabel})`) : c)) : f.choices,
       cur,
       changed: cur !== (state.settings?.common[f.name] ?? ''),
       set: (value) => {
@@ -3197,12 +2628,6 @@ function renderCommon(): void {
     return h('div', { class: `st-q${field.changed ? ' changed' : ''}` }, h('div', { class: 'st-q-text' }, h('b', {}, f.title), h('small', {}, f.text)), simpleControl(field, false));
   });
 
-  const use = h('input', { type: 'checkbox' });
-  use.checked = e.use;
-  use.addEventListener('change', () => {
-    e.use = use.checked;
-    renderCommon();
-  });
   const dirty = commonDirty();
   const hw = pc ? [pc.gpuName, pc.vramGb !== null ? `${pc.vramGb} GB VRAM` : '', `${pc.ramGb} GB RAM`, pc.driver ? `${pc.gpuVendor === 'AMD' ? 'Adrenalin ' : ''}${pc.driver}` : ''].filter(Boolean).join(' · ') : 'Zisťujem hardvér…';
 
@@ -3223,12 +2648,12 @@ function renderCommon(): void {
       ),
       h('div', { class: 'tier-grid' }, ...tierCards),
     ),
-    h('div', { class: 'sec-head' }, h('h3', {}, 'Základné nastavenia'), h('span', { class: 'muted small' }, '„Nemeniť“ = každý port si nechá svoje')),
+    h('div', { class: 'sec-head' }, h('h3', {}, 'Základné nastavenia'), h('span', { class: 'muted small' }, '„Nemeniť“ = každý port si nechá svoje · „Automaticky“ = vyberie launcher')),
     h('div', { class: 'panel st-panel' }, h('div', { class: 'st-questions' }, ...questions)),
     h(
       'div',
       { class: 'panel' },
-      h('label', { class: 'check' }, use, h('span', {}, h('b', {}, 'Používať tieto nastavenia pre všetky porty'), h('small', { class: 'muted cm-block' }, 'Pred každým spustením hry sa zapíšu do spúšťaného buildu. Zmeny na stránke portu sa vtedy prepíšu.'))),
+      h('p', { class: 'muted small' }, 'Pred každým spustením hry ich launcher zapíše do portu, ktorý spúšťaš. Sám nájde, kde ktorý port má limit FPS, rozlíšenie, upscaler a ďalšie nastavenia – aj pri novom porte. Čo port nemá, vynechá.'),
       h(
         'div',
         { class: 'cm-apply' },
@@ -3270,19 +2695,22 @@ function pcChecks(): PcCheck[] {
   const s = state.settings;
   if (rec) {
     const cur = tiers().find((t) => t.id === s?.commonTier);
-    const using = s?.useCommon === true && cur !== undefined;
-    const tooHigh = using && cur !== undefined && !tierUnlocked(cur);
+    const autoOn = s !== null && isAutoTier(s.commonTier, s.common);
+    const using = cur !== undefined || autoOn;
+    const tooHigh = !autoOn && cur !== undefined && !tierUnlocked(cur);
     const vram = pc.vramGb !== null ? `${pc.vramGb} GB` : 'tvoju kartu';
     out.splice(Math.min(2, out.length), 0, {
       id: 'preset',
       title: 'Nastavenia pre tvoju VRAM',
-      status: tooHigh ? 'warn' : using && cur.id === rec.id ? 'ok' : 'info',
+      status: tooHigh ? 'warn' : autoOn || (using && cur?.id === rec.id) ? 'ok' : 'info',
       text: tooHigh
         ? `Používaš stupeň ${cur.title}, ktorý potrebuje viac pamäte, než má tvoje PC. Odporúčame ${rec.title} (${rec.desc}).`
-        : using && cur.id === rec.id
+        : autoOn
+          ? `Automaticky podľa karty pre ${vram}: ${rec.title} (${rec.desc}).`
+          : using && cur?.id === rec.id
           ? `Zodpovedá odporúčaniu pre ${vram}: ${rec.title} (${rec.desc}).`
           : `Odporúčané pre ${vram}: ${rec.title} (${rec.desc}). Nastaví sa jedným klikom pre všetky porty.`,
-      fix: using && cur.id === rec.id ? null : { id: 'preset', label: `Použiť ${rec.title}`, admin: false, restart: false, recommended: tooHigh, url: '' },
+      fix: autoOn || cur?.id === rec.id ? null : { id: 'preset', label: 'Automaticky podľa karty', admin: false, restart: false, recommended: tooHigh, url: '' },
     });
   }
   if (pc.gpuVendor !== '') {
@@ -3319,9 +2747,8 @@ function applyPreset(): void {
   const s = state.settings;
   if (!rec || !s) return;
   const values: Record<string, string> = { ...s.common };
-  for (const [k, v] of Object.entries(rec.values)) if (v) values[k] = v;
-  if (!values['upscaler']) values['upscaler'] = upscalerForGpu()[0] ?? 'fsr';
-  state.commonEdit = { values, tier: rec.id, override: s.tierOverride, use: true };
+  for (const k of TIER_KEYS) delete values[k];
+  state.commonEdit = { values, tier: 'auto', override: s.tierOverride };
   void saveCommon(true).then(() => renderPcSetup());
 }
 
@@ -3427,7 +2854,6 @@ function setPrepMode(b: InstalledBuild, value: string): void {
     prepModes.set(b.id, value);
     if (state.vodka?.buildId === b.id) {
       state.vodka.values[PREP_KEY] = value;
-      delete state.vodkaDraft[PREP_KEY];
     }
     return { ok: true, message: `Príprava shaderov pre ${b.name}: ${m.label}. ${m.help}` };
   }, false).then(() => {
@@ -3631,7 +3057,7 @@ function renderBottomBar(): void {
       ? `Hrá sa · ${b.name}`
       : checkingLaunch === b.id
         ? `Kontrolujem ${b.name}…`
-        : `${b.name} · ${b.version}${mode}${state.settings?.useCommon ? ' · spoločné nastavenia' : ''}`;
+        : `${b.name} · ${b.version}${mode}${' · spoločné nastavenia'}`;
     buildNote = h('small', { class: `bb-build${isRun(b.id) ? ' run' : ''}`, title: txt }, txt);
   } else if (port) {
     buildNote = h('small', { class: 'bb-build' }, `${port.name} nie je nainštalovaný`);
