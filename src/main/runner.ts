@@ -152,6 +152,22 @@ function feed(buildId: string, run: Run, key: 'out' | 'err', chunk: Buffer): voi
   run.partial[key] = parts.pop() ?? '';
   const progress = parts.filter((x) => x.trim() !== '').pop();
   if (progress !== undefined) emit({ buildId, line: null, running: run.running, task: run.task, progress: progress.trim() });
+  if (PAUSE_PROMPT.test(run.partial[key])) answerPause(buildId, run, key);
+}
+
+/**
+ * Výzva príkazu `pause` (EN/SK/CZ Windows). Skripty portov (napr. START_PACKAGE.cmd od VIctory)
+ * ju volajú na konci prípravy shaderov alebo po chybe – v launcheri nie je okno, kde by sa dal stlačiť
+ * kláves, takže beh by navždy ostal „bežiaci“. Výzva nemá koniec riadku, preto sa kontroluje rozpísaný riadok.
+ */
+const PAUSE_PROMPT = /press any key to continue|stlačením ľubovoľného klávesu|stisknutím libovolné klávesy/i;
+
+function answerPause(buildId: string, run: Run, key: 'out' | 'err'): void {
+  run.partial[key] = '';
+  const stdin = run.child?.stdin;
+  if (!stdin || stdin.destroyed) return;
+  stdin.write('\r\n');
+  push(buildId, run, '(skript čakal na stlačenie klávesu – launcher pokračuje automaticky)');
 }
 
 function flush(buildId: string, run: Run): void {
@@ -322,4 +338,56 @@ export async function stopRun(buildId: string): Promise<ActionResult> {
   await stopRunOnly(buildId);
   for (const exe of gameProcesses()) await taskkill(['/IM', exe, '/T', '/F']);
   return { ok: true, message: 'Hra zastavená.' };
+}
+
+/** PID hier spustených mimo launchera, ktoré launcher sleduje. */
+const attached = new Set<number>();
+
+export function isAttached(pid: number): boolean {
+  return attached.has(pid);
+}
+
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    // EPERM = proces existuje, len k nemu nie je prístup
+    return e instanceof Error && 'code' in e && e.code === 'EPERM';
+  }
+}
+
+/**
+ * Hra beží, ale launcher ju nespustil (spustená pred jeho otvorením alebo mimo neho).
+ * Build sa zobrazí ako bežiaci a po skončení procesu sa beh normálne ukončí.
+ * Zastaviť funguje cez stopRun (ukončí runtime podľa názvu procesu).
+ */
+export function attachExternal(buildId: string, pid: number, exe: string, started: number): boolean {
+  if (isRunning(buildId) || attached.has(pid)) return false;
+  attached.add(pid);
+  const prev = runs.get(buildId);
+  const run: Run = {
+    child: null,
+    running: true,
+    task: 'play',
+    startedAt: new Date(started > 0 ? started : Date.now()).toISOString(),
+    log: prev ? [...prev.log, ''] : [],
+    partial: { out: '', err: '' },
+  };
+  runs.set(buildId, run);
+  push(buildId, run, `Hra už beží (${path.basename(exe) || 'runtime'}, PID ${pid}) – spustená mimo launchera alebo pred jeho otvorením.`);
+  push(buildId, run, 'Výstup hry sa sem nezapisuje. Zastaviť ju ukončí.');
+  const timer = setInterval(() => {
+    if (alive(pid)) return;
+    clearInterval(timer);
+    attached.delete(pid);
+    run.running = false;
+    push(buildId, run, 'Hra skončila.');
+    void onExit(buildId, run.startedAt, run.task)
+      .then((extra) => {
+        if (extra) push(buildId, run, extra);
+      })
+      .catch(() => undefined);
+  }, 2000);
+  return true;
 }

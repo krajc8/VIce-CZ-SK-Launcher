@@ -1,8 +1,9 @@
 import { app } from 'electron';
-import { promises as fs } from 'node:fs';
+import { promises as fs, statSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Settings } from '../shared/types';
 import { exists, isRecord, readJson } from './fsutil';
+import { isLang, langFromLcid, type Lang } from '../shared/i18n';
 
 const GAME_EXE = 'game_scarlett_master.exe';
 
@@ -40,6 +41,9 @@ function defaults(): Settings {
     common: {},
     commonTier: '',
     tierOverride: false,
+    language: 'sk',
+    installLangStamp: '',
+    trayWhilePlaying: true,
   };
 }
 
@@ -80,14 +84,38 @@ export function sanitize(raw: unknown): Settings {
     common: strRecord(raw['common']),
     commonTier: str(raw['commonTier'], d.commonTier),
     tierOverride: bool(raw['tierOverride'], d.tierOverride),
+    language: isLang(raw['language']) ? raw['language'] : d.language,
+    installLangStamp: str(raw['installLangStamp'], d.installLangStamp),
+    trayWhilePlaying: bool(raw['trayWhilePlaying'], d.trayWhilePlaying),
   };
 }
 
 let current: Settings | null = null;
 
+/**
+ * Jazyk zvolený v inštalačke: NSIS ho pri ručnej (nie tichej) inštalácii zapíše
+ * do install-lang.txt vedľa exe. Prevezme sa raz za každý nový zápis súboru,
+ * potom platí voľba z Nastavení.
+ */
+function installerLanguage(): { lang: Lang; stamp: string } | null {
+  try {
+    const file = path.join(path.dirname(app.getPath('exe')), 'install-lang.txt');
+    const raw = readFileSync(file, 'utf8');
+    const lang = langFromLcid(raw);
+    if (!lang) return null;
+    return { lang, stamp: `${raw.trim()}@${statSync(file).mtimeMs}` };
+  } catch {
+    return null;
+  }
+}
+
 export async function loadSettings(): Promise<Settings> {
   if (current) return current;
   current = sanitize(await readJson(settingsPath()));
+  const inst = installerLanguage();
+  if (inst && inst.stamp !== current.installLangStamp) {
+    current = await saveSettings({ ...current, language: inst.lang, installLangStamp: inst.stamp });
+  }
   return current;
 }
 

@@ -66,6 +66,18 @@ export interface RunState {
 }
 
 /** Udalosť z bežiaceho procesu: nový riadok výstupu a/alebo zmena stavu. */
+/** Stav cache shaderov buildu (zistený zo súborov cache a logov prípravy). */
+export type ShaderState = 'ready' | 'stale' | 'partial' | 'none' | 'unknown';
+export interface ShaderStatus {
+  state: ShaderState;
+  /** krátky text na čip (napr. „Shadery pripravené“) */
+  label: string;
+  /** podrobnosti do tooltipu */
+  detail: string;
+  /** kedy bola cache naposledy dokončená (ms), null = nevie sa */
+  at: number | null;
+}
+
 export interface RunEvent {
   buildId: string;
   line: string | null;
@@ -167,6 +179,12 @@ export interface Settings {
   commonTier: string;
   /** povoliť aj stupne kvality nad odporúčanie pre hardvér */
   tierOverride: boolean;
+  /** jazyk rozhrania launchera */
+  language: 'sk' | 'cs';
+  /** značka posledného jazyka prevzatého z inštalačky (LCID + čas zápisu) */
+  installLangStamp: string;
+  /** kým hra beží, schovať launcher k hodinám (ikona v oblasti oznámení) */
+  trayWhilePlaying: boolean;
 }
 
 export type PcStatus = 'ok' | 'warn' | 'bad' | 'info';
@@ -436,6 +454,8 @@ export interface LauncherApi {
   vodkaShaders(buildId: string): Promise<ActionResult>;
   /** príprava shaderov pre ľubovoľný port (VODKA príkazom, ostatné skriptom portu) */
   prepareShaders(buildId: string): Promise<ActionResult>;
+  /** či sú shadery buildu pripravené */
+  shaderStatus(buildId: string): Promise<ShaderStatus | null>;
   pcCheck(): Promise<PcInfo>;
   pcFix(ids: string[]): Promise<ActionResult>;
   iniSetup(buildId: string): Promise<IniSetup | null>;

@@ -11,7 +11,7 @@
     "noImplicitReturns": true,
     "exactOptionalPropertyTypes": true,
     "skipLibCheck": true,
-    "outDir": "dist",
+    "outDir": "dist/r",
     "rootDir": "src"
   },
   "include": ["src/renderer/**/*.ts", "src/shared/**/*.ts"]

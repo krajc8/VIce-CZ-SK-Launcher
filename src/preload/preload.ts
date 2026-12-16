@@ -53,6 +53,7 @@ const api: LauncherApi = {
   vodkaRuntimes: (id, components) => ipcRenderer.invoke('vodka:runtimes', id, components),
   vodkaShaders: (id) => ipcRenderer.invoke('vodka:shaders', id),
   prepareShaders: (id) => ipcRenderer.invoke('game:shaders', id),
+  shaderStatus: (id) => ipcRenderer.invoke('game:shaderStatus', id),
   pcCheck: () => ipcRenderer.invoke('pc:check'),
   pcFix: (ids) => ipcRenderer.invoke('pc:fix', ids),
   iniSetup: (id) => ipcRenderer.invoke('ini:setup', id),

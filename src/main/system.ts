@@ -104,3 +104,35 @@ export async function gameActivity(): Promise<GameActivity> {
 export async function hasPwsh7(): Promise<boolean> {
   return (await exec('where.exe', ['pwsh.exe'])).trim() !== '';
 }
+
+/** Bežiaci proces runtime hry (pre hru spustenú mimo launchera). */
+export interface GameProcess {
+  pid: number;
+  /** čas spustenia procesu (ms od 1970), 0 = neznámy */
+  started: number;
+  exe: string;
+  cmd: string;
+  /** len príprava shaderov, nie hra */
+  prep: boolean;
+}
+
+/** Procesy runtime hry s cestou a príkazom (prázdne pole, ak nebeží žiadny). */
+export async function listGameProcesses(): Promise<GameProcess[]> {
+  const procs = await runningProcesses();
+  const names = gameProcesses().filter((p) => procs.has(p));
+  if (names.length === 0) return [];
+  const filter = names.map((n) => `Name='${n}'`).join(' or ');
+  const out = await exec('powershell.exe', [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    `Get-CimInstance Win32_Process -Filter "${filter}" | ForEach-Object { $t = 0; if ($_.CreationDate) { $t = ([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds() }; '{0}|{1}|{2}|{3}' -f $_.ProcessId, $t, [string]$_.ExecutablePath, ([string]$_.CommandLine -replace '[\r\n]', ' ') }`,
+  ]);
+  const list: GameProcess[] = [];
+  for (const line of out.split(/\r?\n/)) {
+    const m = /^(\d+)\|(\d+)\|([^|]*)\|(.*)$/.exec(line.trim());
+    if (!m?.[1] || m[2] === undefined || m[3] === undefined || m[4] === undefined) continue;
+    list.push({ pid: Number(m[1]), started: Number(m[2]), exe: m[3], cmd: m[4], prep: PREP_CMD.test(m[4]) });
+  }
+  return list;
+}

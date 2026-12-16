@@ -139,6 +139,13 @@
     <section class="page" id="page-settings">
       <div class="page-head"><h2>Nastavenia</h2></div>
       <div class="panel settings">
+        <label>Jazyk launchera
+          <select id="set-lang" class="select">
+            <option value="sk">Slovenčina</option>
+            <option value="cs">Čeština</option>
+          </select>
+          <span class="set-hint">Jazyk sa zmení hneď po uložení.</span>
+        </label>
         <label>Priečinok hry (s game_scarlett_master.exe)
           <div class="path-row"><input id="set-game" class="input" /><button class="btn btn-ghost" data-pick="set-game">Vybrať</button></div>
         </label>
@@ -154,6 +161,7 @@
         <label class="check"><input type="checkbox" id="set-test" /> Ponúkať aj testovacie verzie (RC)</label>
         <label class="check"><input type="checkbox" id="set-autocz" /> Do nového buildu hneď nainštalovať češtinu</label>
         <label class="check"><input type="checkbox" id="set-prelaunch" /> Pred každým spustením hry skontrolovať aktualizáciu buildu</label>
+        <label class="check"><input type="checkbox" id="set-tray" /> Kým hra beží, schovať launcher k hodinám</label>
         <div><button class="btn btn-accent" id="set-save">Uložiť</button></div>
       </div>
     </section>

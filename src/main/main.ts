@@ -1,6 +1,7 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell, Tray, type MessageBoxOptions } from 'electron';
 import path from 'node:path';
-import type { ActionResult, AutoChannel, ChannelId, InstalledBuild, LaunchMode, Progress, ReleaseList, Settings } from '../shared/types';
+import type { ActionResult, AutoChannel, ChannelId, InstalledBuild, LaunchMode, Progress, ReleaseList, Settings, ShaderStatus } from '../shared/types';
+import { shaderStatus } from './shadercache';
 import { iniSave, iniSetup } from './ini';
 import { findBuild, launchFileForMode, scanBuilds } from './builds';
 import { czechInfo, czechState, disableCzech, installCzech } from './czech';
@@ -9,7 +10,7 @@ import { cleanupTemp, installRelease, prepareVictory, removeBuild, updateBuild }
 import { fetchPortWatch } from './portwatch';
 import { latestFor, listReleases, updateFor } from './releases';
 import { listPlaytime, onPlaytimeChange, startSession } from './playtime';
-import { isRunning, onRunEvent, onRunExit, runStates, sendInput, startRun, startSteps, stopRun, stopRunOnly } from './runner';
+import { attachExternal, isAttached, isRunning, onRunEvent, onRunExit, runStates, sendInput, startRun, startSteps, stopRun, stopRunOnly } from './runner';
 import {
   backupSaves,
   deleteBackup,
@@ -23,13 +24,28 @@ import {
   transferSaves,
 } from './saves';
 import { loadSettings, saveSettings } from './settings';
-import { systemInfo } from './system';
+import { tr } from '../shared/i18n';
+import { listGameProcesses, systemInfo, type GameProcess } from './system';
 import { pcCheck, pcFix } from './pcsetup';
 import { portArt } from './portart';
 import { checkLauncherUpdate, installLauncherUpdate, launcherUpdateState, onLauncherUpdate, startLauncherUpdateTimer } from './selfupdate';
 import { runtimeStep, vodkaSave, vodkaSetup, vodkaSteps } from './vodka';
 
 let win: BrowserWindow | null = null;
+
+
+/** Texty potvrdzovacích okien v jazyku launchera (zdroj je slovenský). */
+async function localizeBox(o: MessageBoxOptions): Promise<MessageBoxOptions> {
+  const lang = (await loadSettings()).language;
+  const t = (x: string): string => tr(lang, x);
+  return {
+    ...o,
+    message: t(o.message),
+    ...(o.title !== undefined ? { title: t(o.title) } : {}),
+    ...(o.detail !== undefined ? { detail: t(o.detail) } : {}),
+    ...(o.buttons !== undefined ? { buttons: o.buttons.map(t) } : {}),
+  };
+}
 
 function fmtDuration(sec: number): string {
   const h = Math.floor(sec / 3600);
@@ -46,7 +62,7 @@ function createWindow(): void {
     minHeight: 660,
     backgroundColor: '#0a0710',
     title: `VIce-CZ/SK Launcher ${app.getVersion()}`,
-    icon: path.join(__dirname, '..', 'renderer', 'assets', 'icon.ico'),
+    icon: path.join(__dirname, '..', 'r', 'renderer', 'assets', 'icon.ico'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#0d0914', symbolColor: '#e6dbee', height: 34 },
     show: false,
@@ -65,13 +81,135 @@ function createWindow(): void {
     }
   };
   win.once('ready-to-show', reveal);
+  win.on('close', (e) => {
+    if (quitting || !gameActive || !trayPref) return;
+    e.preventDefault();
+    hiddenForGame = true;
+    closedDuringGame = true;
+    void hideToTray();
+  });
   win.webContents.once('did-finish-load', reveal);
   setTimeout(reveal, 3000);
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) void shell.openExternal(url);
     return { action: 'deny' };
   });
-  void win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  void win.loadFile(path.join(__dirname, '..', 'r', 'renderer', 'index.html'));
+}
+
+// ---------- hra spustená mimo launchera + ikona pri hodinách ----------
+
+let tray: Tray | null = null;
+let quitting = false;
+let gameActive = false;
+/** okno schoval launcher kvôli hre (po jej skončení sa samo vráti) */
+let hiddenForGame = false;
+let trayHintShown = false;
+/** používateľ zavrel okno počas hry – po jej skončení sa launcher ukončí */
+let closedDuringGame = false;
+/** posledná hodnota nastavenia „schovať k hodinám“ (close handler je synchrónny) */
+let trayPref = true;
+/** PID procesov hry, ktoré už watcher videl (build sa hľadá len raz) */
+const seenPids = new Set<number>();
+
+function appIcon(): string {
+  return path.join(__dirname, '..', 'r', 'renderer', 'assets', 'icon.ico');
+}
+
+function showWindow(): void {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+  hiddenForGame = false;
+  closedDuringGame = false;
+  tray?.destroy();
+  tray = null;
+}
+
+async function hideToTray(): Promise<void> {
+  if (!win || win.isDestroyed()) return;
+  const lang = (await loadSettings()).language;
+  const t = (x: string): string => tr(lang, x);
+  if (!tray) {
+    tray = new Tray(appIcon());
+    tray.setToolTip(t('VIce-CZ/SK Launcher – hra beží'));
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: t('Otvoriť launcher'), click: showWindow },
+        { type: 'separator' },
+        {
+          label: t('Ukončiť launcher'),
+          click: () => {
+            quitting = true;
+            app.quit();
+          },
+        },
+      ]),
+    );
+    tray.on('click', showWindow);
+  }
+  win.hide();
+  if (!trayHintShown) {
+    trayHintShown = true;
+    tray.displayBalloon({ iconType: 'info', title: t('Launcher je pri hodinách'), content: t('Kým hra beží, launcher čaká tu. Klikni na ikonu a otvoríš ho.') });
+  }
+}
+
+/** Build, ktorému patrí proces hry: runtime v priečinku buildu, potom cesta v príkaze, inak naposledy spustený build. */
+function buildOfProcess(builds: InstalledBuild[], p: GameProcess, lastBuildId: string): InstalledBuild | null {
+  const norm = (x: string): string => path.resolve(x).toLowerCase() + path.sep;
+  const exe = p.exe.toLowerCase();
+  const cmd = p.cmd.toLowerCase();
+  return (
+    builds.find((b) => exe !== '' && exe.startsWith(norm(b.dir))) ??
+    builds.find((b) => cmd.includes(path.resolve(b.dir).toLowerCase())) ??
+    builds.find((b) => b.id === lastBuildId) ??
+    null
+  );
+}
+
+async function watchGame(): Promise<void> {
+  const games = (await listGameProcesses()).filter((p) => !p.prep);
+  const fresh = games.filter((p) => !seenPids.has(p.pid) && !isAttached(p.pid));
+  const s = await loadSettings();
+  if (fresh.length > 0) {
+    const builds = await scanBuilds(s);
+    for (const p of fresh) {
+      seenPids.add(p.pid);
+      const b = buildOfProcess(builds, p, s.lastBuildId);
+      // build spustený z launchera už svoj beh má – ten sa nemení
+      if (b && !isRunning(b.id) && attachExternal(b.id, p.pid, p.exe, p.started)) await startSession(b).catch(() => undefined);
+    }
+  }
+  const live = new Set(games.map((p) => p.pid));
+  for (const pid of seenPids) if (!live.has(pid)) seenPids.delete(pid);
+  trayPref = s.trayWhilePlaying;
+  const active = games.length > 0;
+  if (active && !gameActive && s.trayWhilePlaying && win?.isVisible()) {
+    hiddenForGame = true;
+    await hideToTray();
+  }
+  if (!active && gameActive && closedDuringGame) {
+    quitting = true;
+    app.quit();
+  } else if (!active && gameActive && hiddenForGame) showWindow();
+  gameActive = active;
+}
+
+function startGameWatch(): void {
+  let busy = false;
+  const tick = (): void => {
+    if (busy) return;
+    busy = true;
+    void watchGame()
+      .catch(() => undefined)
+      .finally(() => {
+        busy = false;
+      });
+  };
+  tick();
+  setInterval(tick, 4000);
 }
 
 function sendProgress(p: Progress): void {
@@ -177,7 +315,7 @@ function registerIpc(): void {
       const build = await findBuild(s, id);
       if (!build) return { ok: false, message: 'Build sa nenašiel.' };
       const answer = win
-        ? await dialog.showMessageBox(win, {
+        ? await dialog.showMessageBox(win, await localizeBox({
             type: 'warning',
             buttons: ['Odstrániť', 'Zrušiť'],
             defaultId: 1,
@@ -185,7 +323,7 @@ function registerIpc(): void {
             title: 'Odstrániť build',
             message: `Naozaj odstrániť ${build.name}?`,
             detail: `Zmaže sa celý priečinok ${build.dir} vrátane uložení a cache v ňom.`,
-          })
+          }))
         : { response: 1 };
       if (answer.response !== 0) return { ok: false, message: 'Zrušené.' };
       return removeBuild(build);
@@ -329,6 +467,11 @@ function registerIpc(): void {
     const r = startRun(b.id, b.prepareFile, b.dir, 'shaders');
     return r.ok ? { ok: true, message: `Príprava shaderov beží (${path.basename(b.prepareFile)}) – priebeh je v konzole.` } : r;
   });
+  ipcMain.handle('game:shaderStatus', async (_e, id: string): Promise<ShaderStatus | null> => {
+    const s = await loadSettings();
+    const b = await findBuild(s, id);
+    return b ? shaderStatus(b, s) : null;
+  });
   ipcMain.handle('pc:check', async () => pcCheck(await loadSettings()));
   ipcMain.handle('pc:fix', async (_e, ids: unknown): Promise<ActionResult> => {
     const list = Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : [];
@@ -365,7 +508,7 @@ function registerIpc(): void {
   ipcMain.handle('saves:restore', (_e, id: string, backupId: string) =>
     exclusive(async () => {
       const answer = win
-        ? await dialog.showMessageBox(win, {
+        ? await dialog.showMessageBox(win, await localizeBox({
             type: 'question',
             buttons: ['Obnoviť', 'Zrušiť'],
             defaultId: 1,
@@ -373,7 +516,7 @@ function registerIpc(): void {
             title: 'Obnoviť uloženia',
             message: 'Nahradiť súčasné uloženia vybranou zálohou?',
             detail: 'Súčasné uloženia sa pred obnovou automaticky zálohujú.',
-          })
+          }))
         : { response: 1 };
       if (answer.response !== 0) return { ok: false, message: 'Zrušené.' };
       return withBuild(id, (b) => restoreBackup(b, backupId), noBuild);
@@ -391,7 +534,7 @@ function registerIpc(): void {
       const plan = await planTransfer(from, to);
       if (typeof plan === 'string') return { ok: false, message: plan };
       const answer = win
-        ? await dialog.showMessageBox(win, {
+        ? await dialog.showMessageBox(win, await localizeBox({
             type: 'question',
             buttons: ['Preniesť', 'Zrušiť'],
             defaultId: 1,
@@ -407,7 +550,7 @@ Do: ${plan.to}
               (plan.targetHasSaves
                 ? `Súčasné uloženia ${to.name} sa nahradia. Predtým sa automaticky zálohujú a vrátiš ich cez Obnoviť.`
                 : `${to.name} zatiaľ nemá uloženia, nič sa neprepíše.`),
-          })
+          }))
         : { response: 1 };
       if (answer.response !== 0) return { ok: false, message: 'Zrušené.' };
       return transferSaves(from, to);
@@ -424,7 +567,7 @@ Do: ${plan.to}
       if (targets.length === 0) return { ok: false, message: 'Vyber aspoň jeden build.' };
       const label = name.replace(/\.zip$/i, '');
       const answer = win
-        ? await dialog.showMessageBox(win, {
+        ? await dialog.showMessageBox(win, await localizeBox({
             type: 'question',
             buttons: ['Nainštalovať', 'Zrušiť'],
             defaultId: 1,
@@ -435,7 +578,7 @@ Do: ${plan.to}
               `Do: ${targets.map((b) => b.name).join(', ')}\n\n` +
               'Súčasné uloženia sa nahradia. Predtým sa automaticky zálohujú a vrátiš ich tlačidlom Obnoviť v zozname záloh. ' +
               'Uloženie obsahuje aj nastavenia hry (ovládanie, zvuk) autora uloženia.',
-          })
+          }))
         : { response: 1 };
       if (answer.response !== 0) return { ok: false, message: 'Zrušené.' };
       return installSavePack(name, targets);
@@ -456,6 +599,24 @@ Do: ${plan.to}
 /** Skúšobný beh (SK_SMOKE=<priečinok>): vypíše buildy a vydania, uloží snímku okna a skončí. */
 async function smokeTest(outDir: string): Promise<void> {
   const s = await loadSettings();
+  const testWatch = Number(process.env['SK_SMOKE_WATCH'] ?? 0);
+  if (testWatch > 0) {
+    // hra spustená mimo launchera: priradenie k buildu, ikona pri hodinách, návrat okna po skončení
+    await new Promise((r) => setTimeout(r, 4000));
+    startGameWatch();
+    const t0 = Date.now();
+    while (Date.now() - t0 < testWatch * 1000) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const st = runStates().map((r) => `${r.buildId}:${r.running ? 'beží' : 'nie'}:${r.log.slice(-1)[0] ?? ''}`);
+      if (process.env['SK_SMOKE_WATCH_CLOSE'] && gameActive && Date.now() - t0 < 2500 && win) {
+        // ako by používateľ otvoril okno z ikony a zavrel ho krížikom
+        showWindow();
+        win.close();
+      }
+      const bar = win && !win.isDestroyed() ? String(await win.webContents.executeJavaScript("document.getElementById('bottombar')?.innerText.replace(/\\s+/g, ' ') ?? ''")) : '';
+      console.log('WATCH', Math.round((Date.now() - t0) / 1000), JSON.stringify({ visible: win?.isVisible() ?? null, tray: tray !== null, gameActive, runs: st, bar: bar.slice(0, 160) }));
+    }
+  }
   const testTransfer = process.env['SK_SMOKE_TRANSFER'];
   if (testTransfer) {
     for (const b of await scanBuilds(s)) console.log('REAL', b.name, b.kind, JSON.stringify((await saveInfo(b))?.savesDir ?? null));
@@ -653,6 +814,7 @@ async function smokeTest(outDir: string): Promise<void> {
       win.webContents.invalidate();
       await new Promise((r) => setTimeout(r, 700));
       await fs.writeFile(path.join(outDir, `smoke-${page.replace(/[^a-z0-9]+/gi, "-")}.png`), (await win.capturePage()).toPNG());
+      if (process.env['SK_SMOKE_TEXT']) await fs.writeFile(path.join(outDir, `smoke-${page.replace(/[^a-z0-9]+/gi, "-")}.txt`), String(await win.webContents.executeJavaScript('(() => { const nl = String.fromCharCode(10); return document.body.innerText + nl + [...document.querySelectorAll("[title],[placeholder]")].map((e) => (e.getAttribute("title") ?? "") + " | " + (e.getAttribute("placeholder") ?? "")).join(nl); })()')));
     }
     console.log(await win.webContents.executeJavaScript(`(() => { const e = document.getElementById('page-home'); return JSON.stringify({h: e.offsetHeight, cls: e.className, n: e.innerText.length}); })()`));
   }
@@ -668,15 +830,14 @@ if (process.env['SK_SMOKE'] && process.env['SK_SMOKE_USERDATA']) app.setPath('us
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (win) {
-      if (win.isMinimized()) win.restore();
-      win.focus();
-    }
+  app.on('second-instance', () => showWindow());
+  app.on('before-quit', () => {
+    quitting = true;
   });
   app.whenReady().then(async () => {
     registerIpc();
     createWindow();
+    if (!process.env['SK_SMOKE']) startGameWatch();
     await cleanupTemp(await loadSettings()).catch(() => undefined);
     const smoke = process.env['SK_SMOKE'];
     if (smoke) await smokeTest(smoke);

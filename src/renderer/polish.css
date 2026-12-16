@@ -368,3 +368,12 @@ body { grid-template-rows: 34px 1fr 66px; grid-template-areas: 'title title' 'na
 .tb-btn:hover { background: rgba(255, 255, 255, 0.1); }
 .tb-coffee { background: linear-gradient(135deg, #ffb74d, #ff8a3d); color: #2a1300; font-weight: 700; border-color: transparent; }
 .tb-coffee:hover { background: linear-gradient(135deg, #ffc46b, #ff9a55); }
+.set-hint { display: block; margin-top: 4px; font-size: 12px; opacity: 0.6; font-weight: 400; }
+#set-lang { max-width: 260px; display: block; margin-top: 6px; }
+.pd-chip.warn { color: var(--warn); background: rgba(255, 181, 71, 0.08); border: 1px solid rgba(255, 181, 71, 0.25); }
+.pd-chip.bad { color: var(--bad); background: rgba(255, 84, 112, 0.08); border: 1px solid rgba(255, 84, 112, 0.25); }
+.pd-chip.run { color: #9fb4ff; background: rgba(120, 150, 255, 0.08); border: 1px solid rgba(120, 150, 255, 0.25); }
+.pd-chip[title] { cursor: help; }
+.btn.bb-sh-ready { color: var(--ok); }
+.btn.bb-sh-stale, .btn.bb-sh-partial { color: var(--warn); }
+.btn.bb-sh-none { color: var(--bad); }

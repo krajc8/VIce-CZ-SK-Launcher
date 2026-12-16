@@ -25,6 +25,7 @@ import type {
   RemoteRelease,
   SaveBackup,
   SaveFolder,
+  ShaderStatus,
   SavePackList,
   Settings,
   SystemInfo,
@@ -33,6 +34,8 @@ import type {
   VodkaGroup,
   VodkaSetup,
 } from '../shared/types';
+import { isLang } from '../shared/i18n.js';
+import { startTranslation } from './i18n-dom.js';
 
 declare global {
   interface Window {
@@ -1213,6 +1216,8 @@ function onRun(e: RunEvent): void {
     if (!e.running && state.vodka?.buildId === e.buildId) state.vodka = null;
     // port mohol pri ukončení prepísať svoje INI – načítajú sa znova
     if (!e.running && state.ini?.buildId === e.buildId) state.ini = null;
+    // príprava aj hra menia cache shaderov – stav sa načíta znova
+    if (!e.running) shaderInfo.delete(e.buildId);
     renderNav();
     renderBottomBar();
     if (state.page.startsWith('port:')) renderPort();
@@ -1419,6 +1424,7 @@ function renderPort(): void {
     tool('download', b ? 'Verzie' : 'Vybrať verziu', 'install'),
     b && !b.update ? ibutton('refresh', 'Skontrolovať', 'btn-tool', () => checkAll()) : null,
     czTool,
+    b ? shaderChip(b) : null,
   );
 
   const site = p.id === 'larpcity' ? 'https://git.larpcity.xyz/' : `https://github.com/${p.repo}`;
@@ -2712,12 +2718,17 @@ function renderSettings(): void {
   $<HTMLInputElement>('set-test').checked = s.includeTest;
   $<HTMLInputElement>('set-autocz').checked = s.autoCzech;
   $<HTMLInputElement>('set-prelaunch').checked = s.checkBeforeLaunch;
+  $<HTMLInputElement>('set-tray').checked = s.trayWhilePlaying;
+  $<HTMLSelectElement>('set-lang').value = s.language;
 }
 
 async function saveSettingsFromForm(): Promise<void> {
   if (!state.settings) return;
+  const prevLang = state.settings.language;
+  const pickedLang = $<HTMLSelectElement>('set-lang').value;
   state.settings = await api.saveSettings({
     ...state.settings,
+    language: isLang(pickedLang) ? pickedLang : prevLang,
     gameDir: $<HTMLInputElement>('set-game').value.trim(),
     buildsDir: $<HTMLInputElement>('set-builds').value.trim(),
     extraBuildDirs: $<HTMLTextAreaElement>('set-extra')
@@ -2728,7 +2739,13 @@ async function saveSettingsFromForm(): Promise<void> {
     includeTest: $<HTMLInputElement>('set-test').checked,
     autoCzech: $<HTMLInputElement>('set-autocz').checked,
     checkBeforeLaunch: $<HTMLInputElement>('set-prelaunch').checked,
+    trayWhilePlaying: $<HTMLInputElement>('set-tray').checked,
   });
+  // Zmena jazyka: okno sa načíta znova, aby sa všetky texty vykreslili v novom jazyku.
+  if (state.settings.language !== prevLang) {
+    location.reload();
+    return;
+  }
   toast('Nastavenia uložené.');
   renderSettings();
   state.czech = await api.czechInfo();
@@ -2832,6 +2849,8 @@ function renderUpdateAlert(): void {
 
 async function refreshBuilds(withUpdates: boolean): Promise<void> {
   state.builds = await api.listBuilds();
+  // build mohol byť aktualizovaný alebo preinštalovaný – stav shaderov sa zistí znova
+  shaderInfo.clear();
   renderAll();
   if (!withUpdates) return;
   try {
@@ -3433,6 +3452,47 @@ function prepModeSelect(b: InstalledBuild, disabled: boolean): HTMLElement | nul
   return sel;
 }
 
+// ---------- stav cache shaderov (pripravené / čiastočne / nepripravené) ----------
+const shaderInfo = new Map<string, ShaderStatus>();
+const shaderLoading = new Set<string>();
+
+/** Stav shaderov buildu; prvýkrát ho načíta na pozadí a potom prekreslí kartu portu aj lištu. */
+function shaderOf(b: InstalledBuild): ShaderStatus | null {
+  const known = shaderInfo.get(b.id);
+  if (known) return known;
+  if (!shaderLoading.has(b.id)) {
+    shaderLoading.add(b.id);
+    void api
+      .shaderStatus(b.id)
+      .then((st) => {
+        if (!st) return;
+        shaderInfo.set(b.id, st);
+        if (state.page.startsWith('port:')) renderPort();
+        renderBottomBar();
+      })
+      .catch(() => undefined)
+      .finally(() => shaderLoading.delete(b.id));
+  }
+  return null;
+}
+
+const SHADER_CHIP: Readonly<Record<ShaderStatus['state'], { cls: string; ic: IconName }>> = {
+  ready: { cls: 'ok', ic: 'check' },
+  stale: { cls: 'warn', ic: 'alert' },
+  partial: { cls: 'warn', ic: 'alert' },
+  none: { cls: 'bad', ic: 'layers' },
+  unknown: { cls: '', ic: 'layers' },
+};
+
+/** Čip „Shadery pripravené“ na karte portu (počas prípravy „Pripravujú sa shadery…“). */
+function shaderChip(b: InstalledBuild): HTMLElement | null {
+  if (isPrep(b.id)) return h('span', { class: 'pd-chip run', title: 'Príprava shaderov beží – priebeh je v konzole nižšie' }, icon('layers'), 'Pripravujú sa shadery…');
+  const st = shaderOf(b);
+  if (!st || st.state === 'unknown') return null;
+  const c = SHADER_CHIP[st.state];
+  return h('span', { class: `pd-chip ${c.cls}`, title: st.detail }, icon(c.ic), st.label);
+}
+
 /** Spustí prípravu shaderov a prepne na stránku portu, kde je v konzole vidieť jej priebeh. */
 async function startPrep(b: InstalledBuild): Promise<void> {
   await act(() => api.prepareShaders(b.id), false);
@@ -3597,10 +3657,14 @@ function renderBottomBar(): void {
   }
   const running = b ? isRun(b.id) : false;
   const canPrepare = b !== null && (b.kind === 'vodka' || b.prepareFile !== '');
-  const prep = ibutton('layers', prepping ? 'Pripravujú sa…' : 'Pripraviť shadery', 'btn-ghost', () => {
+  const sh = b && !prepping ? shaderOf(b) : null;
+  const ready = sh?.state === 'ready';
+  const prepLabel = prepping ? 'Pripravujú sa…' : ready ? 'Shadery pripravené' : sh?.state === 'stale' ? 'Pripraviť shadery znova' : 'Pripraviť shadery';
+  const prep = ibutton(ready ? 'check' : 'layers', prepLabel, `btn-ghost${sh && sh.state !== 'unknown' ? ` bb-sh-${sh.state}` : ''}`, () => {
     if (b) void startPrep(b);
   }, !canPrepare || running);
-  prep.title = !b ? '' : canPrepare ? 'Pripraví shadery vopred bez spustenia hry – prvá hra potom nebude sekať.' : `${b.name} pripravuje shadery sám pri prvom spustení hry.`;
+  const prepHelp = !b ? '' : canPrepare ? 'Pripraví shadery vopred bez spustenia hry – prvá hra potom nebude sekať.' : `${b.name} pripravuje shadery sám pri prvom spustení hry.`;
+  prep.title = sh && sh.state !== 'unknown' ? `${sh.detail}${canPrepare ? '\n\nKlikni pre novú prípravu (hotová časť sa nepripravuje znova).' : ''}` : prepHelp;
   const main: HTMLElement = !b
     ? ibutton('download', port ? 'Nainštalovať' : 'Vybrať port', 'btn-play bb-play', () => {
         if (port) {
@@ -3660,6 +3724,8 @@ function wire(): void {
 }
 
 async function init(): Promise<void> {
+  state.settings = await api.getSettings();
+  startTranslation(state.settings.language);
   wire();
   probeHero();
   renderNews();

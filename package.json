@@ -1,7 +1,7 @@
 {
   "name": "gta6-sk-launcher",
   "productName": "VIce-CZ-SK Launcher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "VIce-CZ/SK Launcher pre GTA VI: porty VODKA a LarpCity, čeština jedným kliknutím a automatické aktualizácie.",
   "author": "krajc8",
   "license": "MIT",
@@ -58,6 +58,10 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "VIce-CZ-SK Launcher",
+      "multiLanguageInstaller": true,
+      "installerLanguages": ["sk_SK", "cs_CZ"],
+      "displayLanguageSelector": true,
+      "include": "build/installer.nsh",
       "artifactName": "VIce-CZ-SK-Launcher-Setup-${version}.${ext}",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico"

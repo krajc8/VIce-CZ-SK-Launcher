@@ -197,6 +197,10 @@ async function resolve(b: InstalledBuild, s: Settings): Promise<Resolved> {
 }
 
 /** Dátový priečinok hry (uloženia, settings.ini) – rovnako ako pri spustení. */
+export async function vodkaCacheDir(b: InstalledBuild, s: Settings): Promise<string> {
+  return (await resolve(b, s)).cacheDir;
+}
+
 export async function vodkaDataDir(b: InstalledBuild, s: Settings): Promise<string> {
   return (await resolve(b, s)).dataDir;
 }
