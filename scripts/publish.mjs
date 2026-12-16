@@ -71,7 +71,7 @@ function releaseNotes(tag) {
   const at = src.indexOf(`version: '${tag}'`);
   if (at < 0) return `Vydanie ${tag}.`;
   const block = src.slice(at, src.indexOf(']', src.indexOf('items:', at)));
-  const items = [...block.matchAll(/^\s*'((?:[^'\\]|\\.)*)',?\s*$/gm)].map((m) => m[1].replace(/\\'/g, "'"));
+  const items = [...block.matchAll(/^\s*'((?:[^'\\]|\\.)*)',?\s*$/gm)].map((m) => m[1].replace(/\\(['\\])/g, '$1'));
   return items.length ? items.map((i) => `- ${i}`).join('\n') : `Vydanie ${tag}.`;
 }
 
