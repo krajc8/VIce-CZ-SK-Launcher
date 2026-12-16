@@ -473,6 +473,92 @@ ${String(err)}`));
   return text;
 }
 
+const norm = (p: string): string => p.replace(/[\\/]+/g, '\\').replace(/^\\|\\$/g, '').toLowerCase();
+
+/**
+ * Obsah hry podľa layout_*.xml z balíka Xbox: relatívne cesty súborov (malými písmenami, oddeľovač „\“)
+ * a priečinky, ktoré patria hre celé (FileGroup so zástupnými znakmi). null = layout chýba alebo je nečitateľný.
+ */
+async function gameLayout(gameDir: string): Promise<{ files: Set<string>; wholeDirs: Set<string> } | null> {
+  const names = (await fs.readdir(gameDir).catch((): string[] => [])).filter((n) => /^layout_.*\.xml$/i.test(n));
+  const files = new Set<string>();
+  const wholeDirs = new Set<string>();
+  for (const name of names) {
+    const xml = (await readText(path.join(gameDir, name))) ?? '';
+    for (const m of xml.matchAll(/<FileGroup\b[^>]*>/g)) {
+      const tag = m[0];
+      const dest = /DestinationPath="([^"]*)"/.exec(tag)?.[1];
+      const inc = /Include="([^"]*)"/.exec(tag)?.[1];
+      if (dest === undefined || inc === undefined || inc === '') continue;
+      const dir = norm(dest);
+      if (/[*?]/.test(inc)) {
+        if (dir === '') return null; // celý koreň zo zástupných znakov – nevieme oddeliť hru od ostatného
+        wholeDirs.add(dir);
+      } else {
+        files.add(norm(dir === '' ? inc : `${dir}\\${inc}`));
+      }
+    }
+  }
+  return files.size > 0 ? { files, wholeDirs } : null;
+}
+
+/** Priečinky, ktoré do hry určite nepatria (porty, launchery, zálohy, cache, vývojárske nástroje). */
+const NOT_GAME_DIR = /^(\.git|\.venv|node_modules|cache|logs?|save-?backups?|backups?|tools|launcher|src|larp.*|vodka.*|victory.*|mods|packs?-?backup)$/i;
+
+/**
+ * Cesty pre `vodka.exe prepare-shaders`. Ten prehľadáva zadané priečinky rekurzívne – keď dostane celý
+ * priečinok hry a v ňom sú aj iné porty, ich cache, zálohy uložených pozícií alebo node_modules
+ * (stovky tisíc súborov), číta desiatky GB a príprava sa nikdy nerozbehne. Preto mu dáme len obsah hry:
+ * podľa layout_*.xml (presný zoznam súborov balíka), inak súbory v koreni + priečinky, ktoré nevyzerajú cudzie.
+ */
+export async function gameScanPaths(gameDir: string, exclude: readonly string[]): Promise<string[]> {
+  const layout = await gameLayout(gameDir);
+
+  if (layout) {
+    const dirs = new Set<string>(layout.wholeDirs);
+    for (const f of layout.files) {
+      const parts = f.split('\\');
+      for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('\\'));
+    }
+    const out: string[] = [];
+    // priečinok obsahuje len súbory hry → pošle sa celý; inak sa prejde po položkách
+    const walk = async (rel: string): Promise<boolean> => {
+      const abs = rel === '' ? gameDir : path.join(gameDir, rel);
+      const items = await fs.readdir(abs, { withFileTypes: true }).catch(() => null);
+      if (items === null) return false;
+      const picked: string[] = [];
+      let pure = true;
+      for (const it of items) {
+        const r = rel === '' ? it.name.toLowerCase() : `${rel}\\${it.name.toLowerCase()}`;
+        const full = path.join(abs, it.name);
+        if (it.isDirectory()) {
+          if (layout.wholeDirs.has(r) || [...layout.wholeDirs].some((w) => r.startsWith(`${w}\\`))) picked.push(full);
+          else if (dirs.has(r) && (await walk(r))) picked.push(full);
+          else pure = false;
+        } else if (layout.files.has(r)) picked.push(full);
+        else pure = false;
+      }
+      if (pure) return true;
+      out.push(...picked);
+      return false;
+    };
+    if (await walk('')) return [gameDir];
+    if (out.length > 0) return out;
+  }
+
+  // bez layoutu: súbory v koreni + priečinky, ktoré nie sú známe cudzie ani nastavené dáta/cache
+  const items = await fs.readdir(gameDir, { withFileTypes: true }).catch(() => null);
+  if (items === null) return [gameDir];
+  const skip = new Set(exclude.filter((x) => x !== '').map((x) => path.resolve(x).toLowerCase()));
+  const out: string[] = [];
+  for (const it of items) {
+    const full = path.join(gameDir, it.name);
+    if (!it.isDirectory()) out.push(full);
+    else if (!NOT_GAME_DIR.test(it.name) && !skip.has(full.toLowerCase()) && !exists(path.join(full, '.sk-launcher.json'))) out.push(full);
+  }
+  return out.length > 0 ? out : [gameDir];
+}
+
 /** Kroky na spustenie hry alebo prípravu shaderov – rovnaké prostredie ako ich launcher (environment.rs::build). */
 export async function vodkaSteps(
   b: InstalledBuild,
@@ -583,7 +669,8 @@ export async function vodkaSteps(
     // Vyvážená: novšie vodka.exe majú --prepare-mode balanced; staršie (napr. vodka-rdna) ho nepoznajú a skončili by chybou
     const balanced = (await prepareFlags(exe)).includes('--prepare-mode') ? ['--prepare-mode', 'balanced'] : ['--pipelines'];
     const mode = prepare === 'fast' ? [] : prepare === 'balanced' ? balanced : ['--pipelines'];
-    steps.push({ file: exe, args: ['prepare-shaders', r.gameDir, ...mode], cwd: b.dir, env, hide: true, label: 'Pripravujem shadery (prvýkrát to trvá 10 – 60 minút)…' });
+    const scan = await gameScanPaths(r.gameDir, [r.dataDir, r.cacheDir, b.dir, s.buildsDir]);
+    steps.push({ file: exe, args: ['prepare-shaders', ...scan, ...mode], cwd: b.dir, env, hide: true, label: 'Pripravujem shadery (prvýkrát to trvá 10 – 60 minút)…' });
     return { steps, error: '' };
   }
 

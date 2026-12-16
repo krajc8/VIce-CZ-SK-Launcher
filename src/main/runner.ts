@@ -17,7 +17,11 @@ interface Run {
   partial: { out: string; err: string };
   /** sledované logy, do ktorých port presmeroval výstup (napr. VIctory PREPARAR.cmd) */
   tails?: LogTail[];
+  /** kedy sa riadok priebehu naposledy zapísal aj do konzoly */
+  progressAt?: number;
 }
+
+const VODKA_PROGRESS = /^PROGRESS (\d+)\/(\d+)$/;
 
 /** Sledovanie súboru logu, do ktorého skript portu presmeroval výstup nástroja (konzola by inak ostala prázdna). */
 interface LogTail {
@@ -145,6 +149,20 @@ function feed(buildId: string, run: Run, key: 'out' | 'err', chunk: Buffer): voi
   const lastPart = (l: string): string => l.split('\r').filter((x) => x.trim() !== '').pop() ?? '';
   for (const l of lines) {
     const line = lastPart(l);
+    // `vodka.exe prepare-shaders` píše priebeh ako samostatné riadky `PROGRESS 512/25985`
+    const pm = VODKA_PROGRESS.exec(line.trim());
+    if (pm) {
+      const done = Number(pm[1]);
+      const total = Number(pm[2]);
+      const pct = total > 0 ? Math.floor((done / total) * 100) : 0;
+      const text = `pripravené shadery: ${done.toLocaleString('sk-SK')} / ${total.toLocaleString('sk-SK')} (${pct} %)`;
+      emit({ buildId, line: null, running: run.running, task: run.task, progress: text });
+      const now = Date.now();
+      if (done < total && now - (run.progressAt ?? 0) < PROGRESS_LINE_MS) continue;
+      run.progressAt = now;
+      push(buildId, run, text);
+      continue;
+    }
     push(buildId, run, line);
     watchLogMention(buildId, run, line);
   }

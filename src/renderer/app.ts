@@ -279,6 +279,15 @@ const PLANS: readonly { icon: IconName; text: string }[] = [
 
 const NEWS: readonly { version: string; date: string; items: readonly string[] }[] = [
   {
+    version: 'v1.0.3',
+    date: '16. 12. 2026',
+    items: [
+      'Opravená príprava shaderov pri VODKA a vodka-rdna: keď boli v priečinku hry aj iné porty, zálohy alebo cache, príprava ich celé prehľadávala a nikdy sa nerozbehla. Teraz dostane len súbory hry.',
+      'Priebeh prípravy shaderov VODKA vidno v spodnej lište (napr. 10 880 / 25 985, 41 %) a konzola sa nezahltí stovkami riadkov.',
+      'Nová čeština: ručne opravených je už vyše 135 000 textov (24 %) – hlavne zlé významy viet, oslovenia postáv, slang a dlhé texty v telefóne a na internete.',
+    ],
+  },
+  {
     version: 'v1.0.2',
     date: '16. 12. 2026',
     items: [
